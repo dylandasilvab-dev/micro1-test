@@ -24,6 +24,14 @@ function reveals() {
     { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
   );
   els.forEach((el) => io.observe(el));
+  // Keyboard users: whatever takes focus is revealed at once, not when it scrolls far enough in.
+  document.addEventListener('focusin', (e) => {
+    const host = (e.target as Element).closest<HTMLElement>('[data-reveal]:not(.is-in)');
+    if (!host) return;
+    host.classList.add('is-in');
+    host.dispatchEvent(new CustomEvent('reveal'));
+    io.unobserve(host);
+  });
 }
 
 /** Types a <pre data-typelog> out like a terminal tailing a log. */
@@ -121,15 +129,21 @@ productTabs();
 
 // The product dashboards are small and below the fold: wire them once the page is idle.
 const dashes = () =>
-  Promise.all([import('./dashboards'), import('./dash-demo')]).then(([d, demo]) => {
-    d.initDashboards();
-    demo.initDashDemos();
-  });
+  Promise.all([import('./dashboards'), import('./dash-demo')])
+    .then(([d, demo]) => {
+      d.initDashboards();
+      demo.initDashDemos();
+    })
+    // Without the script the dashboards still show their finished state.
+    .catch(() => {});
 const idle = (fn: () => void, timeout: number) =>
   'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 600);
 idle(dashes, 2000);
 
 // Smooth wheel and trackpad scrolling on mouse-driven screens; touch stays native.
 if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  idle(() => import('./smooth-scroll').then((m) => m.initSmoothScroll()), 1500);
+  idle(
+    () => import('./smooth-scroll').then((m) => m.initSmoothScroll()).catch(() => {}), // native scrolling stays
+    1500,
+  );
 }

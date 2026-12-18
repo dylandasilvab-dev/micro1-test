@@ -303,6 +303,7 @@ export const dashboards = {
       contributes: 'contributes',
       pass: 'pass',
       fail: 'fail',
+      criterion: 'Criterion',
       verdict: 'Verdict',
       weight: 'Weight',
       reasoning: 'Reasoning',

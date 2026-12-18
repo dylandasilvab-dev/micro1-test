@@ -13,7 +13,7 @@
   --c-ink-66: rgb(10 11 14 / 0.66);
   --c-ink-62: rgb(10 11 14 / 0.62);
   --c-ink-60: rgb(10 11 14 / 0.6);
-  --c-muted: #6b7080;
+  --c-muted: #656a79; /* 4.8:1 even on chip backgrounds (WCAG AA) */
   --c-line: rgb(10 11 14 / 0.08);
   --c-line-strong: rgb(10 11 14 / 0.12);
   --c-chip: rgb(10 11 14 / 0.05);

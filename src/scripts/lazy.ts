@@ -15,13 +15,21 @@ export function supportsWebGL(): boolean {
 /**
  * Runs `load` the first time `el` comes near the viewport. Used to keep
  * Three.js out of the critical path: the chunk is only fetched on demand.
+ * If loading fails (offline, or a chunk gone after a new deploy), the section
+ * simply keeps its static markup, which is complete on its own.
  */
-export function onNearViewport(el: Element, load: () => void, rootMargin = '200px') {
+export function onNearViewport(
+  el: Element,
+  load: () => void | Promise<unknown>,
+  rootMargin = '200px',
+) {
   const io = new IntersectionObserver(
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         io.disconnect();
-        load();
+        Promise.resolve()
+          .then(load)
+          .catch(() => {});
       }
     },
     { rootMargin },

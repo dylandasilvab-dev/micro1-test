@@ -600,6 +600,11 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
   }
 
   /* --- Product pills ------------------------------------------------------ */
+  /* A pill that takes keyboard focus shows in full even if the scroll build hasn't reached it
+     (the build sets opacity inline, hence !important). */
+  .flow__pill-wrap:focus-within {
+    opacity: 1 !important;
+  }
   .flow__pill-wrap {
     position: absolute;
     left: var(--x);
