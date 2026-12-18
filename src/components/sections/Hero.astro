@@ -106,8 +106,8 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
 <script>
   import { onNearViewport, prefersReducedMotion, supportsWebGL } from '../../scripts/lazy';
 
-  // The poster is the LCP image and the fallback. Three.js only loads once the
-  // page is idle, and only with WebGL and without a reduced-motion preference.
+  // The poster is the fallback. Three.js loads with the page, only with WebGL, a fine
+  // pointer and no reduced-motion preference (see the has-3d check in Base.astro).
   const root = document.documentElement;
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const stage = hero?.querySelector<HTMLElement>('[data-hero-stage]');
@@ -115,14 +115,31 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
   const fallback = () => root.classList.remove('has-3d');
 
   // The light band runs everywhere WebGL does, phones included: it is one cheap shader.
+  // The shader fades the band in itself, so the CSS gradient stand-in is shown only if
+  // WebGL is missing or fails; showing both made the band appear, vanish and play again.
   const beamCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-beam-canvas]');
+  const beamFallback = () => beamCanvas?.parentElement?.classList.add('is-fallback');
+  // When the band and the range start their intros, in performance.now() time: just before
+  // the first-visit cover (Preloader.astro) lifts, so they are already moving as it clears,
+  // or straight away when there is no cover.
+  const introStart = () => {
+    const lift = document
+      .querySelector('.preload')
+      ?.getAnimations()
+      .find((a) => (a as CSSAnimation).animationName === 'preload-out');
+    if (!lift) return 0;
+    const from = lift.startTime == null ? performance.now() : Number(lift.startTime);
+    return from + Number(lift.effect?.getTiming().delay ?? 0) - 150;
+  };
   if (beamCanvas && supportsWebGL()) {
     import('../../scripts/hero-beam')
       .then(({ mountHeroBeam }) => {
-        if (mountHeroBeam(beamCanvas, { still: prefersReducedMotion() }))
-          beamCanvas.parentElement?.classList.add('is-live');
+        const opts = { still: prefersReducedMotion(), startAt: introStart() };
+        if (!mountHeroBeam(beamCanvas, opts)) beamFallback();
       })
-      .catch(() => {});
+      .catch(beamFallback);
+  } else {
+    beamFallback();
   }
 
   if (
@@ -145,6 +162,7 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
             frame: stage,
             pills: [...stage.querySelectorAll<HTMLElement>('[data-hero-peak]')],
             coarse: window.matchMedia('(max-width: 80rem)').matches,
+            startAt: introStart(),
             onReady: () => {
               clearTimeout(timer);
               root.classList.add('has-3d');
@@ -153,14 +171,9 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
           });
         })
         .catch(fallback);
-    const whenIdle = () =>
-      'requestIdleCallback' in window
-        ? requestIdleCallback(start, { timeout: 1500 })
-        : setTimeout(start, 300);
-    onNearViewport(stage, () => {
-      if (document.readyState === 'complete') whenIdle();
-      else addEventListener('load', whenIdle, { once: true });
-    });
+    // Starts loading at once: the hero headline, not the 3D, is the main content, and
+    // waiting for an idle moment held the range back by up to 1.5s behind the intro.
+    onNearViewport(stage, start);
   } else if (
     hero &&
     stage &&
@@ -265,9 +278,12 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
       );
     filter: blur(6px);
   }
-  .hero__beam.is-live {
+  /* With JavaScript the shader draws and fades in the band; the gradient above returns
+     (.is-fallback) only when WebGL is missing or fails, so the band has one intro. */
+  :global(.js) .hero__beam:not(.is-fallback) {
     background: none;
     filter: none;
+    animation: none;
   }
   .hero__beam-canvas {
     position: absolute;
