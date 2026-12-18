@@ -63,8 +63,12 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
             <span class="hero__peak-stem" aria-hidden="true" />
             <a class="hero__peak-pill" href={`#product-${p.id}`}>
               <Image src={p.tabIcon} alt="" width={40} class="hero__peak-icon" />
-              <span class="hero__peak-name">{p.name}</span>
-              <span class="hero__peak-hint mono">{p.flowHint}</span>
+              <span class="hero__peak-text">
+                <span class="hero__peak-name">{p.name}</span>
+                <span class="hero__peak-hint">
+                  <span class="mono">{p.flowHint}</span>
+                </span>
+              </span>
             </a>
           </li>
         ))
@@ -258,16 +262,18 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
     position: absolute;
     left: var(--px);
     top: var(--py);
-    transition: opacity 0.7s var(--ease-out);
   }
   .hero:global(.is-3d-live) .hero__peak {
     left: 0;
     top: 0;
     transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
   }
-  /* While the 3D range is expected, each pill waits for its summit to finish building. */
-  :global(.has-3d) .hero__peak:not(:global(.is-in)) {
+  /* While the 3D range is expected, each pill waits for its summit to finish building.
+     The stem and pill fade themselves, not the li: opacity on an ancestor would hold
+     back the pill's backdrop blur until the fade ended. */
+  :global(.has-3d) .hero__peak:not(:global(.is-in)) > * {
     opacity: 0;
+    pointer-events: none;
   }
   .hero__peak-stem {
     position: absolute;
@@ -277,7 +283,7 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
     height: 1.25rem;
     background: linear-gradient(to top, var(--hue), color-mix(in srgb, var(--hue) 0%, transparent));
     opacity: 0.55;
-    transition: opacity 0.4s;
+    transition: opacity 0.7s var(--ease-out);
   }
   .hero__peak-stem::after {
     content: '';
@@ -300,7 +306,9 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
     padding: 4px 11px 4px 5px;
     border: 1px solid var(--c-line);
     border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.92);
+    background: color-mix(in srgb, var(--c-white) 58%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.6);
+    backdrop-filter: blur(12px) saturate(1.6);
     box-shadow: 0 10px 26px -14px rgb(30 40 90 / 0.35);
     color: var(--c-ink);
     font-size: var(--fs-small);
@@ -310,43 +318,51 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
     text-decoration: none;
     translate: -50% 0;
     pointer-events: auto;
-    transition:
-      translate 0.5s var(--ease-out),
-      box-shadow 0.4s,
-      border-color 0.4s;
+    transition: opacity 0.7s var(--ease-out);
   }
   .hero__peak-pill :global(.hero__peak-icon) {
     width: 22px;
     height: 22px;
     object-fit: contain;
   }
+  /* Name and hint share one baseline. */
+  .hero__peak-text {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  /* The hint opens to its own width (0fr to 1fr), in the same easing and pace as the
+     page's reveals, and comes in out of a soft blur like the rest of the site. */
   .hero__peak-hint {
-    max-width: 0;
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    transition: grid-template-columns 0.9s var(--ease-out);
+  }
+  .hero__peak-hint > span {
+    min-width: 0;
     overflow: hidden;
-    opacity: 0;
+    padding-left: 8px;
     font-size: 0.6875rem;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     color: var(--c-muted);
+    opacity: 0;
+    filter: blur(4px);
     transition:
-      max-width 0.5s var(--ease-out),
-      opacity 0.4s;
+      opacity 0.6s var(--ease-out),
+      filter 0.6s var(--ease-out);
   }
-  /* Hovering the pill, focusing it, or hovering its peak in 3D: it lifts and says what it is. */
-  .hero__peak:global(.is-hot) .hero__peak-pill,
-  .hero__peak-pill:hover,
-  .hero__peak-pill:focus-visible {
-    translate: -50% -3px;
-    border-color: color-mix(in srgb, var(--hue) 45%, var(--c-line));
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--hue) 14%, transparent),
-      0 14px 30px -14px rgb(30 40 90 / 0.45);
-  }
+  /* Hovering the pill, focusing it, or hovering its peak in 3D: it opens and says what it is. */
   .hero__peak:global(.is-hot) .hero__peak-hint,
   .hero__peak-pill:hover .hero__peak-hint,
   .hero__peak-pill:focus-visible .hero__peak-hint {
-    max-width: 12rem;
+    grid-template-columns: 1fr;
+  }
+  .hero__peak:global(.is-hot) .hero__peak-hint > span,
+  .hero__peak-pill:hover .hero__peak-hint > span,
+  .hero__peak-pill:focus-visible .hero__peak-hint > span {
     opacity: 1;
+    filter: blur(0);
+    transition-delay: 0.15s;
   }
   .hero__peak:global(.is-hot) .hero__peak-stem,
   .hero__peak:has(.hero__peak-pill:hover) .hero__peak-stem {

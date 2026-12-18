@@ -20,8 +20,9 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
     </header>
 
     <!-- Sticky tab bar: jump links with scroll-spy, so it also works without JS. -->
-    <nav class="products__tabs" aria-label={productsIntro.eyebrow} data-product-tabs data-reveal style="--i:4">
-      <ul>
+    <nav class="products__tabs" aria-label={productsIntro.eyebrow} data-product-tabs>
+      <!-- The reveal sits on the pill itself: a filter on an ancestor would stop its backdrop blur. -->
+      <ul data-reveal style="--i:4">
         {
           products.map((p, i) => (
             <li>
@@ -50,10 +51,10 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
               <article class="pcard" aria-labelledby={`product-${p.id}-title`} data-product={p.id} style={`--ratio:${dashRatio[p.id]}`}>
                 <div class="pcard__frame" data-pcard-frame>
                   <div class="pcard__bg" aria-hidden="true">
-                    <Picture src={p.background} alt="" formats={['avif', 'webp']} widths={[800, 1440, 2000, 2626]} sizes="100vw" loading="lazy" />
+                    <Picture src={p.background} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" quality={75} widths={[800, 1440, 2000, 2626]} sizes="100vw" loading="lazy" />
                   </div>
                   <div class="pcard__veil" aria-hidden="true">
-                    <Picture src={p.backgroundBlur} alt="" formats={['avif', 'webp']} sizes="100vw" loading="lazy" />
+                    <Picture src={p.backgroundBlur} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" sizes="100vw" loading="lazy" />
                   </div>
 
                   <div class="pcard__inner">
@@ -122,7 +123,9 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
     padding: 2px;
     border: 1px solid var(--c-line);
     border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.95);
+    background: color-mix(in srgb, var(--c-white) 62%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
     box-shadow: 0 12px 32px -20px rgb(30 40 90 / 0.3);
     pointer-events: auto;
   }
@@ -356,9 +359,9 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
       min-height: 0;
       padding-bottom: 0;
     }
+    /* The progressive blur is a desktop detail: tablets and phones show the background sharp. */
     .pcard__veil {
-      -webkit-mask-image: none;
-      mask-image: none;
+      display: none;
     }
     /* Below the copy, kept at a legible size and running off the right edge. */
     .pcard__visual {

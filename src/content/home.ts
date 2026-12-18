@@ -461,6 +461,7 @@ export const footer = {
     { label: 'Reddit', href: 'https://www.reddit.com/r/micro1_ai/' },
   ] satisfies Link[],
   copyright: '© 2026 micro1 Inc.',
+  backToTop: 'Back to top',
 };
 
 /** The "Talk to our team" form. Submissions go to Netlify Forms. */

@@ -58,6 +58,10 @@ import FooterWordmark from './FooterWordmark.astro';
         {footer.social.map((l) => <li><a href={l.href} rel="noopener" target="_blank">{l.label}</a></li>)}
       </ul>
       <p>{footer.copyright}</p>
+      <a class="footer__top" href="#top">
+        {footer.backToTop}
+        <span class="footer__top-icon" aria-hidden="true">↑</span>
+      </a>
     </div>
   </div>
 
@@ -273,6 +277,43 @@ import FooterWordmark from './FooterWordmark.astro';
     aspect-ratio: 1122 / 248;
     overflow: hidden;
   }
+  /* Back to top: a round arrow that lifts on hover, like the social arrows. */
+  .footer__bottom .footer__top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--c-white-80);
+    text-decoration: none;
+    background: none;
+  }
+  .footer__top-icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    font-family: var(--font-sans);
+    font-size: var(--fs-small);
+    color: var(--c-white);
+    transition:
+      transform 0.35s var(--ease-out),
+      background-color 0.35s var(--ease-out),
+      border-color 0.35s var(--ease-out);
+  }
+  .footer__bottom .footer__top:hover,
+  .footer__bottom .footer__top:focus-visible {
+    color: var(--c-white);
+    background: none;
+  }
+  .footer__top:hover .footer__top-icon,
+  .footer__top:focus-visible .footer__top-icon {
+    transform: translateY(-3px);
+    border-color: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.14);
+  }
+
   @media (max-width: 63.99rem) {
     .footer__grid {
       grid-template-columns: repeat(2, 1fr);

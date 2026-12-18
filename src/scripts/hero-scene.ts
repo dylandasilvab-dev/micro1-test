@@ -447,8 +447,10 @@ export function mountHeroScene(
     // Scan sweeps across every 7s, starting off the left edge.
     const cycle = (t % 7) / 7;
     uniforms.uScan.value = -SPAN * 0.7 + cycle * SPAN * 1.4;
-    uniforms.uLift.value += ((pointer.inside || focus !== null ? 1.5 : 0) - uniforms.uLift.value) * ease(1.8);
-    uniforms.uPointer.value.lerp(liftTarget, ease(2.2));
+    // The swell rises promptly; a hovered pill also pulls it to its peak faster than the
+    // cursor trail, so the product's peak answers the hover straight away.
+    uniforms.uLift.value += ((pointer.inside || focus !== null ? 1.5 : 0) - uniforms.uLift.value) * ease(3.6);
+    uniforms.uPointer.value.lerp(liftTarget, ease(focus !== null ? 6 : 2.2));
     // 0 until the stage is fully in view, 1 once it has mostly scrolled past.
     const f = opts.frame.getBoundingClientRect();
     const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));

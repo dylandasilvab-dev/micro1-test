@@ -27,10 +27,18 @@ export function initSmoothScroll() {
     const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!link || link.matches('.skip-link, [data-contact-open]')) return;
     const id = decodeURIComponent(link.hash.slice(1));
+    const easing = (t: number) => 1 - Math.pow(1 - t, 4);
+    // "#top" is the document's top (as in a native jump); the URL is left clean.
+    if (id === 'top') {
+      e.preventDefault();
+      lenis.scrollTo(0, { duration: 1.8, easing });
+      history.pushState(null, '', location.pathname + location.search);
+      return;
+    }
     const target = id ? document.getElementById(id) : null;
     if (!target) return;
     e.preventDefault();
-    lenis.scrollTo(target, { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    lenis.scrollTo(target, { duration: 1.4, easing });
     history.pushState(null, '', `#${id}`);
   });
 

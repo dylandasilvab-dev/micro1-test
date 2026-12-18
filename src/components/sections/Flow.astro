@@ -170,9 +170,9 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: stage,
-            // Starts just after the stage enters and is fully built while the whole diagram is in view.
-            start: 'top 92%',
-            end: 'center 52%',
+            // Starts as the stage enters and is fully built before its centre reaches the middle of the screen.
+            start: 'top 98%',
+            end: 'center 64%',
             scrub: 0.3,
             onUpdate: (st) => {
               scene?.setReveal(Math.min(1, st.progress * 1.15));
@@ -197,7 +197,7 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
         // Gates pulse in sequence once the diagram is built, like data passing through.
         ScrollTrigger.create({
           trigger: stage,
-          start: 'center 60%',
+          start: 'center 66%',
           once: true,
           onEnter: () => section.classList.add('is-flowing'),
         });
