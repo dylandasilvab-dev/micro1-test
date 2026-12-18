@@ -253,10 +253,10 @@ export function mountHeroBeam(
     pointer += (pointerTarget - pointer) * 0.04;
     if (now - drawn >= minGap) {
       drawn = now;
-      // The band's only intro: it opens out from the centre over 1.6s while it fades
-      // up over 1.2s, both eased out. Until `start` it draws nothing.
-      const k = Math.min(1, Math.max(0, (now - start) / 1600));
-      const f = Math.min(1, Math.max(0, (now - start) / 1200));
+      // The band's only intro: it opens out from the centre over 1.2s while it fades
+      // up over 0.9s, both eased out. Until `start` it draws nothing.
+      const k = Math.min(1, Math.max(0, (now - start) / 1200));
+      const f = Math.min(1, Math.max(0, (now - start) / 900));
       draw(elapsed + 4, 1 - Math.pow(1 - k, 3), 1 - Math.pow(1 - f, 3));
     }
     if (running) raf = requestAnimationFrame(frame);

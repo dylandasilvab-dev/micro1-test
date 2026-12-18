@@ -76,6 +76,8 @@ export function mountHeroScene(
     coarse: boolean;
     onReady: () => void;
     pills?: HTMLElement[];
+    /** When the assembly starts, in performance.now() time (e.g. as the intro cover lifts). */
+    startAt?: number;
     /** Phones: the scene takes over from the poster mid-page, so it starts already built, at a lower pixel ratio. */
     prebuilt?: boolean;
   },
@@ -343,6 +345,8 @@ export function mountHeroScene(
   const driftLength = SPAN * 0.42;
   const euler = new THREE.Euler();
   function layoutDrifters(t: number) {
+    // They grow in over the first half second of the intro clock (hidden before it starts).
+    const intro = Math.min(1, Math.max(0, t / 0.5));
     for (let i = 0; i < DRIFTERS; i++) {
       const d = drift[i];
       // Each cube travels right, shrinking as it is absorbed, then loops.
@@ -351,7 +355,7 @@ export function mountHeroScene(
       const fade = Math.min(1, k * 6) * (1 - Math.pow(k, 4));
       p.set(x, d.y + Math.sin(t * 0.8 + d.phase) * 0.6, d.z);
       q.setFromEuler(euler.set(t * d.spin, t * d.spin * 0.7 + d.phase, 0));
-      s.setScalar(d.size * fade * (1 - uniforms.uScatter.value));
+      s.setScalar(d.size * Math.max(0, fade) * intro * (1 - uniforms.uScatter.value));
       m.compose(p, q, s);
       drifters.setMatrixAt(i, m);
     }
@@ -503,7 +507,8 @@ export function mountHeroScene(
 
   // --- Loop (only while on screen) -------------------------------------------
   // Prebuilt (phones): start past the assembly, so the range appears whole, like the poster it replaces.
-  let elapsed = opts.prebuilt ? 8 : 0;
+  // Otherwise the clock starts below zero until `startAt`, so no cube moves under the cover.
+  let elapsed = opts.prebuilt ? 8 : Math.min(0, (performance.now() - (opts.startAt ?? 0)) / 1000);
   let last = 0;
   let running = false;
   let raf = 0;
