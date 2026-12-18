@@ -1,0 +1,372 @@
+---
+import Arrow from '../Arrow.astro';
+import { Picture } from 'astro:assets';
+import { footer, cta, site } from '../../content/home';
+import landscape from '../../assets/images/footer-landscape.avif';
+import FooterWordmark from './FooterWordmark.astro';
+---
+
+<footer class="footer" aria-labelledby="footer-title" data-footer>
+  <div class="footer__scene" aria-hidden="true" data-footer-scene>
+    <Picture
+      src={landscape}
+      alt=""
+      formats={['avif', 'webp']}
+      widths={[800, 1440, 2880]}
+      sizes="100vw"
+      loading="lazy"
+    />
+  </div>
+  <div class="footer__noise" aria-hidden="true"></div>
+
+  <div class="container container--content footer__inner">
+    <div class="footer__cta">
+      <p class="footer__eyebrow mono" data-reveal>
+        {footer.eyebrow}
+      </p>
+      <h2 id="footer-title" class="footer__title" data-reveal style="--i:1">
+        {footer.title}
+      </h2>
+      <p class="footer__sub" data-reveal style="--i:2">
+        {footer.subtitle}
+      </p>
+      <!-- Each button reveals itself (not the row), so no ancestor filter blocks the glass blur. -->
+      <div class="footer__ctas btn-row">
+        <a class="btn btn--white" href={cta.talk.href} data-contact-open data-reveal style="--i:3">
+          {cta.talk.label} <Arrow />
+        </a>
+        <a class="btn btn--glass" href={cta.expert.href} data-reveal style="--i:3">
+          {cta.expert.label} <Arrow dir="up-right" />
+        </a>
+      </div>
+    </div>
+
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <a href="/" aria-label={`${site.name} home`}>
+          <img src="/svg/logo-micro1.svg" alt="" width="86" height="18" />
+        </a>
+        <address>
+          {footer.address.map((line) => (
+            <span>{line}</span>
+          ))}
+        </address>
+      </div>
+
+      {footer.columns.map((col) => (
+        <div class="footer__col">
+          {col.map((group) => (
+            <div class="footer__group">
+              <h3 class="mono footer__heading">{group.heading}</h3>
+              <ul>
+                {group.links.map((l) => (
+                  <li>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <div class="footer__bottom mono">
+      <ul class="footer__legal">
+        {footer.legal.map((l) => (
+          <li>
+            <a href={l.href}>{l.label}</a>
+          </li>
+        ))}
+      </ul>
+      <ul class="footer__social">
+        {footer.social.map((l) => (
+          <li>
+            <a href={l.href} rel="noopener" target="_blank">
+              {l.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p>{footer.copyright}</p>
+      <a class="footer__top" href="#top">
+        {footer.backToTop}
+        <span class="footer__top-icon" aria-hidden="true">
+          ↑
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <div class="footer__wordmark" aria-hidden="true">
+    <FooterWordmark />
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--c-dark);
+    color: #fff;
+  }
+
+  /* Textured landscape that fades into the dark footer. */
+  .footer__scene {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -2;
+    height: clamp(26rem, 43vw, 38.75rem);
+    overflow: hidden;
+    /* Belt and braces: the image can never show below the fade. */
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .footer__scene :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  .footer__scene :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .footer__scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 32%, var(--c-dark) 100%);
+  }
+  .footer__noise {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('/noise.svg');
+    opacity: 0.08;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+
+  .footer__inner {
+    position: relative;
+    padding-top: clamp(7rem, 11.4vw, 10.25rem);
+  }
+
+  .footer__cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    text-align: center;
+  }
+  .footer__eyebrow {
+    padding: 0.375rem 0.75rem;
+    line-height: normal;
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 0.1);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    color: rgb(255 255 255 / 0.8);
+    -webkit-backdrop-filter: blur(13px);
+    backdrop-filter: blur(13px);
+  }
+  .footer__title {
+    font-size: var(--fs-footer);
+    line-height: 1;
+    letter-spacing: var(--tracking-display);
+    text-shadow: 0 2px 40px rgb(14 12 11 / 0.35);
+  }
+  .footer__sub {
+    max-width: 27rem;
+    font-size: var(--fs-lead);
+    color: var(--c-white-62);
+  }
+  .footer__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .footer__grid {
+    display: grid;
+    grid-template-columns: 1.3fr repeat(3, 1fr);
+    gap: 2.5rem;
+    margin-top: clamp(8rem, 18vw, 16rem);
+    font-size: var(--fs-small);
+  }
+  .footer__brand {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .footer__brand img {
+    width: 86px;
+    height: auto;
+  }
+  .footer__brand address {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.84375rem;
+    font-style: normal;
+    line-height: 1.6;
+    color: var(--c-white-60);
+  }
+  .footer__col {
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+  .footer__heading {
+    margin-bottom: 1rem;
+    font-size: 0.59375rem;
+    font-weight: 400;
+    color: var(--c-white-60);
+  }
+  .footer__col ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  /* Hover: every link brightens to white and draws a hairline underline from the left.
+     Buttons keep the site-wide .btn hover, so they are left out. */
+  .footer a:not(.btn) {
+    text-decoration: none;
+    transition:
+      color 0.25s var(--ease-out),
+      opacity 0.25s var(--ease-out),
+      transform 0.35s var(--ease-out),
+      background-size 0.4s var(--ease-out);
+  }
+  .footer__col a,
+  .footer__bottom a {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  }
+  .footer__col a {
+    color: var(--c-white-80);
+  }
+  .footer__col a:hover,
+  .footer__col a:focus-visible,
+  .footer__bottom a:hover,
+  .footer__bottom a:focus-visible {
+    color: var(--c-white);
+    background-size: 100% 1px;
+  }
+  /* Social links point off-site: a small arrow that lifts on hover. */
+  .footer__social a::after {
+    content: '↗';
+    display: inline-block;
+    margin-left: 0.35em;
+    opacity: 0.5;
+    transition:
+      transform 0.3s var(--ease-out),
+      opacity 0.3s var(--ease-out);
+  }
+  .footer__social a:hover::after,
+  .footer__social a:focus-visible::after {
+    opacity: 1;
+    transform: translate(2px, -2px);
+  }
+  .footer__brand a {
+    display: inline-block;
+    align-self: flex-start;
+    opacity: 0.88;
+  }
+  .footer__brand a:hover,
+  .footer__brand a:focus-visible {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+
+  .footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: 4rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+    font-size: 0.59375rem;
+    color: var(--c-white-60);
+  }
+  .footer__legal,
+  .footer__social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  .footer__bottom a {
+    display: inline-block;
+    padding-block: 0.4rem;
+    background-position: 0 calc(100% - 0.3rem);
+  }
+
+  /* Outline wordmark, cut off by the bottom edge. */
+  .footer__wordmark {
+    width: min(70rem, 100% - 2 * var(--gutter));
+    margin: clamp(1rem, 3vw, 2.5rem) auto 0;
+    aspect-ratio: 1122 / 248;
+    overflow: hidden;
+  }
+  /* Back to top: a round arrow that lifts on hover, like the social arrows. */
+  .footer__bottom .footer__top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--c-white-80);
+    text-decoration: none;
+    background: none;
+  }
+  .footer__top-icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    font-family: var(--font-sans);
+    font-size: var(--fs-small);
+    color: var(--c-white);
+    transition:
+      transform 0.35s var(--ease-out),
+      background-color 0.35s var(--ease-out),
+      border-color 0.35s var(--ease-out);
+  }
+  .footer__bottom .footer__top:hover,
+  .footer__bottom .footer__top:focus-visible {
+    color: var(--c-white);
+    background: none;
+  }
+  .footer__top:hover .footer__top-icon,
+  .footer__top:focus-visible .footer__top-icon {
+    transform: translateY(-3px);
+    border-color: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  @media (max-width: 63.99rem) {
+    .footer__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .footer__brand {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 30rem) {
+    .footer__grid {
+      grid-template-columns: 1fr;
+    }
+    .footer__ctas {
+      flex-direction: column;
+      align-self: stretch;
+    }
+    .footer__bottom {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

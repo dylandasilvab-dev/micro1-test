@@ -1,0 +1,614 @@
+---
+import Arrow from '../Arrow.astro';
+import { Image, Picture } from 'astro:assets';
+import { hero, cta, products } from '../../content/home';
+import mountain from '../../assets/images/hero-mountain.png';
+
+const words = hero.title.split(' ');
+/* Where each product's summit sits on the poster (% of the stage); with 3D live, the
+   scene projects the real summits and moves the pills there every frame. */
+const peakAt: Record<string, { x: number; y: number; hue: string }> = {
+  realm: { x: 27.6, y: 21.9, hue: 'var(--c-realm)' },
+  cortex: { x: 48.9, y: 3.7, hue: 'var(--c-cortex)' },
+  robotics: { x: 70.1, y: 19.1, hue: 'var(--c-orange)' },
+};
+---
+
+<section class="hero" aria-labelledby="hero-title" data-hero>
+  <pre
+    class="hero__log hero__log--left mono"
+    aria-hidden="true"
+    data-typelog
+  >{hero.logLeft.join('\n')}</pre>
+  <pre
+    class="hero__log hero__log--right mono"
+    aria-hidden="true"
+    data-typelog
+  >{hero.logRight.join('\n')}</pre>
+
+  <div class="hero__content">
+    <!-- Live spectral light band behind the buttons (WebGL). The CSS gradients underneath are the no-WebGL fallback. -->
+    <div class="hero__beam" aria-hidden="true" data-hero-beam>
+      <canvas class="hero__beam-canvas" data-hero-beam-canvas></canvas>
+    </div>
+
+    <h1 id="hero-title" class="hero__title">
+      <span class="hero__line">
+        {words.map((w, i) => (
+          <>
+            <span class="hero__word" style={`--d:${i}`}>
+              {w}
+            </span>
+            {i < words.length - 1 && ' '}
+          </>
+        ))}
+      </span>
+      <span class="hero__line hero__line--accent">
+        <span class="hero__accent">{hero.titleAccent}</span>
+        <span class="dot">.</span>
+      </span>
+    </h1>
+    <p class="hero__sub hero__in" style="--at:0.62s">
+      {hero.subtitle}
+    </p>
+    <!-- Each button runs the intro itself (not the row), so no ancestor filter blocks the frosted blur. -->
+    <div class="hero__ctas btn-row">
+      <a class="btn btn--dark hero__in" href={cta.talk.href} data-contact-open style="--at:0.74s">
+        {cta.talk.label} <Arrow />
+      </a>
+      <a class="btn btn--light btn--frost hero__in" href={cta.expert.href} style="--at:0.74s">
+        {cta.expert.label} <Arrow dir="up-right" />
+      </a>
+    </div>
+  </div>
+
+  <!--
+    The voxel mountain. The image is the static, LCP-safe version; the
+    Three.js scene mounts on top of it and fades it out once it is ready.
+  -->
+  <div class="hero__stage" data-hero-stage>
+    <div class="hero__poster" data-hero-poster>
+      <Picture
+        src={mountain}
+        alt="Three peaks built from thousands of small cubes, capped in blue, purple and orange: scattered data assembling into micro1's three products"
+        formats={['avif', 'webp']}
+        widths={[700, 1100, 1400, 1790]}
+        sizes="(max-width: 48rem) 150vw, min(1400px, 97vw)"
+        loading="eager"
+      />
+    </div>
+    <!-- One pill per peak: names the product it stands for and jumps to it. -->
+    <ul class="hero__peaks" aria-label={hero.peaksLabel}>
+      {products.map((p) => (
+        <li
+          class="hero__peak"
+          style={`--px:${peakAt[p.id].x}%;--py:${peakAt[p.id].y}%;--hue:${peakAt[p.id].hue}`}
+          data-hero-peak
+        >
+          <span class="hero__peak-stem" aria-hidden="true" />
+          <a class="hero__peak-pill" href={`#product-${p.id}`}>
+            <Image src={p.tabIcon} alt="" width={40} class="hero__peak-icon" />
+            <span class="hero__peak-text">
+              <span class="hero__peak-name">{p.name}</span>
+              <span class="hero__peak-hint">
+                <span class="mono">{p.flowHint}</span>
+              </span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <!-- Covers the whole hero, not just the stage, so the range can scatter across the screen on scroll. -->
+  <canvas class="hero__canvas" aria-hidden="true" data-hero-canvas></canvas>
+</section>
+
+<script>
+  import { onNearViewport, prefersReducedMotion, supportsWebGL } from '../../scripts/lazy';
+
+  // The poster is the LCP image and the fallback. Three.js only loads once the
+  // page is idle, and only with WebGL and without a reduced-motion preference.
+  const root = document.documentElement;
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const stage = hero?.querySelector<HTMLElement>('[data-hero-stage]');
+  const canvas = hero?.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  const fallback = () => root.classList.remove('has-3d');
+
+  // The light band runs everywhere WebGL does, phones included: it is one cheap shader.
+  const beamCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-beam-canvas]');
+  if (beamCanvas && supportsWebGL()) {
+    import('../../scripts/hero-beam')
+      .then(({ mountHeroBeam }) => {
+        if (mountHeroBeam(beamCanvas, { still: prefersReducedMotion() }))
+          beamCanvas.parentElement?.classList.add('is-live');
+      })
+      .catch(() => {});
+  }
+
+  if (
+    hero &&
+    stage &&
+    canvas &&
+    root.classList.contains('has-3d') &&
+    supportsWebGL() &&
+    !prefersReducedMotion()
+  ) {
+    // If the scene is not up within 6s (slow device or network), show the poster in the
+    // meantime, but keep loading: when the scene is ready it takes over again. It is never
+    // dropped for the poster once it is running, wherever the visitor has scrolled.
+    const timer = window.setTimeout(fallback, 6000);
+
+    const start = () =>
+      import('../../scripts/hero-scene')
+        .then(({ mountHeroScene }) => {
+          mountHeroScene(canvas, {
+            frame: stage,
+            pills: [...stage.querySelectorAll<HTMLElement>('[data-hero-peak]')],
+            coarse: window.matchMedia('(max-width: 80rem)').matches,
+            onReady: () => {
+              clearTimeout(timer);
+              root.classList.add('has-3d');
+              hero.classList.add('is-3d-live');
+            },
+          });
+        })
+        .catch(fallback);
+    const whenIdle = () =>
+      'requestIdleCallback' in window
+        ? requestIdleCallback(start, { timeout: 1500 })
+        : setTimeout(start, 300);
+    onNearViewport(stage, () => {
+      if (document.readyState === 'complete') whenIdle();
+      else addEventListener('load', whenIdle, { once: true });
+    });
+  } else if (
+    hero &&
+    stage &&
+    canvas &&
+    supportsWebGL() &&
+    !prefersReducedMotion() &&
+    !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+  ) {
+    // Phones and tablets: the poster is the hero on load (fast first paint), and the live
+    // range takes over on the first scroll or touch, already built, so it disperses on
+    // scroll as it does on desktop. Nothing extra loads for a visitor who never scrolls.
+    fallback();
+    const go = () => {
+      ['scroll', 'touchstart', 'pointerdown'].forEach((t) => removeEventListener(t, go));
+      import('../../scripts/hero-scene')
+        .then(({ mountHeroScene }) => {
+          mountHeroScene(canvas, {
+            frame: stage,
+            pills: [...stage.querySelectorAll<HTMLElement>('[data-hero-peak]')],
+            coarse: true,
+            prebuilt: true,
+            onReady: () => hero.classList.add('is-3d-live'),
+          });
+        })
+        .catch(() => {});
+    };
+    ['scroll', 'touchstart', 'pointerdown'].forEach((t) =>
+      addEventListener(t, go, { passive: true }),
+    );
+  } else {
+    fallback();
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    /* Opaque so the poster's darken blend has a backdrop inside the isolated group. */
+    background: var(--c-bg);
+    overflow: clip;
+    padding-top: clamp(8.5rem, 4rem + 9vw, 12.25rem);
+    padding-bottom: clamp(1.5rem, 3vw, 2.75rem);
+  }
+
+  .hero__log {
+    position: absolute;
+    top: 260px;
+    margin: 0;
+    font-size: var(--fs-mono);
+    line-height: 1.9;
+    letter-spacing: 0.03em;
+    color: var(--c-muted);
+    white-space: pre;
+  }
+  .hero__log--left {
+    left: clamp(1.5rem, 3.9vw, 3.5rem);
+  }
+  .hero__log--right {
+    right: clamp(1.5rem, 3.9vw, 3.5rem);
+    text-align: right;
+  }
+
+  .hero__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(46.75rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  /* The light band sits behind the copy, its centre line on the buttons. */
+  .hero__beam {
+    position: absolute;
+    left: 50%;
+    bottom: 1.5rem; /* half the button height */
+    z-index: -1;
+    width: max(100vw, 56rem);
+    aspect-ratio: 1.75 / 1; /* tall enough for the wide arms to swing */
+    translate: -50% 50%;
+    pointer-events: none;
+    /* Fallback without WebGL: the same spectrum as soft gradients. */
+    background:
+      linear-gradient(180deg, transparent 49.6%, var(--c-white) 50%, transparent 50.4%),
+      radial-gradient(
+        ellipse 34% 16% at 26% 49%,
+        color-mix(in srgb, var(--c-beam-blue) 55%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 40% 22% at 76% 52%,
+        color-mix(in srgb, var(--c-peach) 70%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 30% 12% at 60% 50%,
+        color-mix(in srgb, var(--c-lavender) 60%, transparent),
+        transparent 70%
+      );
+    filter: blur(6px);
+  }
+  .hero__beam.is-live {
+    background: none;
+    filter: none;
+  }
+  .hero__beam-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero__title {
+    font-size: var(--fs-display);
+    line-height: 0.95;
+    letter-spacing: var(--tracking-display);
+    color: #000;
+  }
+  .hero__line {
+    display: block;
+  }
+  .hero__line + .hero__line {
+    margin-top: 0.125em;
+  }
+  .hero__accent {
+    background: linear-gradient(244deg, #000 27%, #cacaca 107%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero__sub {
+    max-width: 30.5rem;
+    margin-top: 2.3rem;
+    color: var(--c-ink-72);
+    line-height: 1.7;
+  }
+
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+
+  .hero__stage {
+    position: relative;
+    width: min(87.5rem, 97vw);
+    aspect-ratio: 1399 / 642;
+    /* Clear air between the buttons and the summit (and room for the Cortex pill). */
+    margin: clamp(4.5rem, 7vw, 7rem) auto 0;
+  }
+  /* --- Product pills on the peaks ------------------------------------------ */
+  .hero__peaks {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    opacity: calc(1 - var(--gone, 0));
+  }
+  .hero__peaks:global(.is-gone) {
+    visibility: hidden;
+  }
+  /* Each li is a zero-size anchor on its summit: a stem rises from it, the pill sits on top. */
+  .hero__peak {
+    position: absolute;
+    left: var(--px);
+    top: var(--py);
+  }
+  .hero:global(.is-3d-live) .hero__peak {
+    left: 0;
+    top: 0;
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+  }
+  /* While the 3D range is expected, each pill waits for its summit to finish building.
+     The stem and pill fade themselves, not the li: opacity on an ancestor would hold
+     back the pill's backdrop blur until the fade ended. */
+  :global(.has-3d) .hero__peak:not(:global(.is-in)) > * {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hero__peak-stem {
+    position: absolute;
+    left: -0.5px;
+    bottom: 0;
+    width: 1px;
+    height: 1.25rem;
+    background: linear-gradient(to top, var(--hue), color-mix(in srgb, var(--hue) 0%, transparent));
+    opacity: 0.55;
+    transition: opacity 0.7s var(--ease-out);
+  }
+  .hero__peak-stem::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    bottom: -2.5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--hue);
+  }
+  .hero__peak-pill {
+    position: absolute;
+    left: 0;
+    bottom: 1.25rem;
+    display: inline-flex;
+    width: max-content;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px 4px 5px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--c-white) 58%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.6);
+    backdrop-filter: blur(12px) saturate(1.6);
+    box-shadow: 0 10px 26px -14px rgb(30 40 90 / 0.35);
+    color: var(--c-ink);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    translate: -50% 0;
+    pointer-events: auto;
+    transition: opacity 0.7s var(--ease-out);
+  }
+  .hero__peak-pill :global(.hero__peak-icon) {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+  /* Name and hint share one baseline. */
+  .hero__peak-text {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  /* The hint opens to its own width (0fr to 1fr), in the same easing and pace as the
+     page's reveals, and comes in out of a soft blur like the rest of the site. */
+  .hero__peak-hint {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    transition: grid-template-columns 0.9s var(--ease-out);
+  }
+  .hero__peak-hint > span {
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 8px;
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+    opacity: 0;
+    filter: blur(4px);
+    transition:
+      opacity 0.6s var(--ease-out),
+      filter 0.6s var(--ease-out);
+  }
+  /* Hovering the pill, focusing it, or hovering its peak in 3D: it opens and says what it is. */
+  /* With the 3D live, the scene decides hover (it hit-tests every frame, so the state stays
+     right while the page scrolls under a still cursor) and sets .is-hot; :hover is the
+     fallback over the poster. */
+  .hero__peak:global(.is-hot) .hero__peak-hint,
+  .hero:not(:global(.is-3d-live)) .hero__peak-pill:hover .hero__peak-hint,
+  .hero__peak-pill:focus-visible .hero__peak-hint {
+    grid-template-columns: 1fr;
+  }
+  .hero__peak:global(.is-hot) .hero__peak-hint > span,
+  .hero:not(:global(.is-3d-live)) .hero__peak-pill:hover .hero__peak-hint > span,
+  .hero__peak-pill:focus-visible .hero__peak-hint > span {
+    opacity: 1;
+    filter: blur(0);
+    transition-delay: 0.15s;
+  }
+  .hero__peak:global(.is-hot) .hero__peak-stem,
+  .hero:not(:global(.is-3d-live)) .hero__peak:has(.hero__peak-pill:hover) .hero__peak-stem {
+    opacity: 1;
+  }
+
+  .hero__poster,
+  .hero__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hero__canvas {
+    z-index: 0;
+    pointer-events: none;
+    /* Scattered cubes fade out before the hero's bottom edge instead of being cut by it. */
+    mask-image: linear-gradient(to top, transparent, #000 7rem);
+  }
+  .hero__poster {
+    mix-blend-mode: darken;
+    transition: opacity 0.8s var(--ease-out);
+  }
+  .hero__poster :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  .hero__canvas {
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out);
+  }
+  /* While the 3D scene is expected, the poster stays hidden: the cubes build
+     the mountain themselves. If 3D fails, .has-3d is removed and it fades in. */
+  :global(.has-3d) .hero__poster {
+    opacity: 0;
+    animation: none;
+  }
+  .hero:global(.is-3d-live) .hero__canvas {
+    opacity: 1;
+  }
+  .hero:global(.is-3d-live) .hero__poster {
+    opacity: 0;
+    /* Hidden once faded, so its blend layer stops costing anything. */
+    visibility: hidden;
+    transition:
+      opacity 0.8s var(--ease-out),
+      visibility 0s 0.8s;
+  }
+
+  /* --- Intro (pure CSS, so it starts with first paint) ------------------ */
+  .hero__word {
+    display: inline-block;
+    animation: rise-in 0.9s var(--ease-out) both;
+    animation-delay: calc(0.12s + var(--d) * 70ms);
+  }
+  .hero__line--accent,
+  .hero__in {
+    animation: rise-in 1s var(--ease-out) both;
+    animation-delay: var(--at, 0.42s);
+  }
+  .hero__beam {
+    animation: fade-in 1.4s var(--ease-out) 0.25s both;
+  }
+  .hero__poster {
+    animation: settle-in 1.6s var(--ease-out) 0.5s both;
+  }
+
+  @media (max-width: 68rem) {
+    .hero__log {
+      display: none;
+    }
+  }
+  /* Tablets and phones: a larger light band. The band opens toward the canvas's edges, so
+     a canvas closer to the screen's width shows more of its colour, and a taller one
+     makes the arms taller. */
+  @media (max-width: 63.99rem) {
+    .hero__beam {
+      width: 118vw;
+      aspect-ratio: 1.25 / 1;
+    }
+  }
+  @media (max-width: 48rem) {
+    .hero__stage {
+      width: 150vw;
+      margin-left: -25vw;
+      /* Room for the Cortex pill above the summit, tighter on short screens. */
+      margin-top: clamp(3.25rem, 8svh, 4rem);
+    }
+    .hero__beam {
+      width: 140vw;
+      aspect-ratio: 0.95 / 1;
+    }
+    /* Phones: compact pills on the poster, names only. */
+    .hero__peak-pill {
+      gap: 5px;
+      padding: 3px 9px 3px 4px;
+      font-size: 0.75rem;
+    }
+    .hero__peak-pill :global(.hero__peak-icon) {
+      width: 18px;
+      height: 18px;
+    }
+    .hero__peak-hint {
+      display: none;
+    }
+    .hero__peak-stem {
+      height: 1.1rem;
+    }
+    .hero__peak-pill {
+      bottom: 1.1rem;
+    }
+  }
+  /* Phones: title, subcopy and both buttons (side by side) always fit in the visible
+     height with the browser's toolbars showing, with the three peaks below them.
+     Spacing scales with svh, so short screens tighten up instead of pushing the
+     buttons below the fold. */
+  @media (max-width: 30rem) {
+    /* The hero fills the visible height and the mountain's base sits on its bottom edge,
+       which is the bottom of the screen. */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+      padding-top: clamp(5.25rem, 15svh, 8rem);
+      padding-bottom: 0;
+    }
+    .hero__content {
+      /* Least room between the buttons and the summit (the Cortex pill sits in it). */
+      margin-bottom: clamp(3.25rem, 8svh, 4rem);
+    }
+    .hero__stage {
+      margin-top: auto;
+      /* The render leaves ~9% of its height empty under the base (68.8vw tall on phones),
+         so the stage hangs that far past the hero and the base meets the edge. */
+      margin-bottom: -6.2vw;
+    }
+    .hero__canvas {
+      /* Only a short fade at the bottom edge, so the live base matches the poster. */
+      mask-image: linear-gradient(to top, transparent, #000 1.25rem);
+    }
+    .hero__title {
+      font-size: var(--fs-display-phone);
+    }
+    .hero__sub {
+      margin-top: clamp(0.875rem, 2.6svh, 1.5rem);
+      font-size: var(--fs-btn);
+      line-height: 1.55;
+    }
+    .hero__ctas {
+      flex-wrap: nowrap;
+      gap: 0.5rem;
+      margin-top: clamp(1.125rem, 3.4svh, 1.75rem);
+    }
+    .hero__ctas .btn {
+      min-height: 2.75rem;
+      padding: 0.75rem 1rem;
+      gap: 0.375rem;
+      font-size: var(--fs-small);
+    }
+    .hero__beam {
+      bottom: 1.375rem;
+    }
+  }
+  /* The narrowest phones drop the arrows so the pair still fits on one line. */
+  @media (max-width: 22.5rem) {
+    .hero__ctas :global(.arrow) {
+      display: none;
+    }
+  }
+</style>

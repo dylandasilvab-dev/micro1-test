@@ -1,0 +1,755 @@
+---
+import Arrow from '../Arrow.astro';
+import { Image } from 'astro:assets';
+import { flow, products } from '../../content/home';
+
+/* Stage geometry from the Figma "strands" frame (1449 × 400), as percentages. */
+const gates = [
+  { x: 43.06, solid: false },
+  { x: 48.59, solid: false },
+  { x: 54.11, solid: true },
+  { x: 59.49, solid: false },
+];
+const lanes = [
+  { id: 'realm', top: 13, height: 43.84, bleedY: 6.06 },
+  { id: 'cortex', top: 43.41, height: 13.71, bleedY: 19.38 },
+  { id: 'robotics', top: 42.91, height: 43.34, bleedY: 6.13 },
+] as const;
+/* Ten of the left strands (from strands-left.svg, each drawn left to right) that carry a
+   coloured laser pulse into the Draft gate, at staggered times. */
+const lasers = [
+  {
+    d: 'M0.109042 7.67202C302.99 3.47202 438.834 180.672 623.984 180.672',
+    hue: 'realm',
+    dur: 6.4,
+    delay: 0.0,
+  },
+  {
+    d: 'M0.109042 26.572C230.54 -44.928 501.222 159.472 623.984 159.472',
+    hue: 'orange',
+    dur: 7.2,
+    delay: 2.6,
+  },
+  {
+    d: 'M0.109042 74.072C242.615 147.972 451.915 190.472 623.984 190.472',
+    hue: 'cortex',
+    dur: 5.8,
+    delay: 5.1,
+  },
+  {
+    d: 'M0.109042 144.072C237.584 121.072 427.765 203.672 623.984 203.672',
+    hue: 'realm',
+    dur: 8.0,
+    delay: 1.2,
+  },
+  {
+    d: 'M0.109042 192.972C336.197 243.072 427.765 195.072 623.984 195.072',
+    hue: 'cortex',
+    dur: 6.8,
+    delay: 3.8,
+  },
+  {
+    d: 'M0.109042 230.472C318.084 299.072 461.978 205.672 623.984 205.672',
+    hue: 'orange',
+    dur: 7.6,
+    delay: 6.4,
+  },
+  {
+    d: 'M0.109042 270.472C315.065 270.172 473.047 188.272 623.984 188.272',
+    hue: 'realm',
+    dur: 6.0,
+    delay: 2.0,
+  },
+  {
+    d: 'M0.109042 298.372C332.172 314.072 496.19 177.772 623.984 177.772',
+    hue: 'orange',
+    dur: 8.4,
+    delay: 4.6,
+  },
+  {
+    d: 'M0.109042 328.672C330.159 253.472 431.79 162.272 623.984 162.272',
+    hue: 'cortex',
+    dur: 7.0,
+    delay: 0.7,
+  },
+  {
+    d: 'M0.109042 361.072C324.122 330.572 494.178 175.672 623.984 175.672',
+    hue: 'realm',
+    dur: 6.6,
+    delay: 7.3,
+  },
+] as const;
+const laserColor = {
+  realm: 'var(--c-realm)',
+  cortex: 'var(--c-cortex)',
+  orange: 'var(--c-orange)',
+} as const;
+/* Where each laser meets the Draft gate, as % of the stage height: the path's last y,
+   mapped through the lasers SVG box (top 4.49%, height 90.93% of the stage, 364.421 units). */
+const laserHitY = (d: string) => 4.49 + (90.93 * Number(d.trim().split(/[ ,C]/).pop())) / 364.421;
+/* Where each product pill sits on its lane, and its tilt. */
+const pills: Record<string, { x: number; y: number; rotate: number }> = {
+  realm: { x: 81.85, y: 9, rotate: -11.04 },
+  cortex: { x: 82.4, y: 38.5, rotate: 0 },
+  robotics: { x: 81.86, y: 78.75, rotate: 10.32 }, // just below its lane, mirroring Realm above its own
+};
+---
+
+<section id="flow" class="flow" aria-labelledby="flow-title" data-flow>
+  <div class="flow__noise" aria-hidden="true"></div>
+
+  <header class="flow__head">
+    <h2 id="flow-title" class="flow__title" data-reveal>
+      {flow.title}
+      <span class="dot">.</span>
+    </h2>
+    <p class="flow__sub" data-reveal style="--i:1">
+      {flow.subtitle}
+    </p>
+  </header>
+
+  <div class="flow__stage" data-flow-stage>
+    <div class="flow__art" aria-hidden="true">
+      <img
+        class="flow__strands"
+        src="/svg/strands-left.svg"
+        alt=""
+        width="624"
+        height="364"
+        data-flow-strands
+      />
+      <svg
+        class="flow__lasers"
+        viewBox="0 0 623.984 364.421"
+        preserveAspectRatio="none"
+        data-flow-strands
+      >
+        {lasers.map((l) => (
+          <g style={`--c:${laserColor[l.hue]};--dur:${l.dur}s;--delay:${l.delay}s`}>
+            <path class="flow__laser flow__laser--tail" d={l.d} pathLength="1" />
+            <path class="flow__laser flow__laser--glow" d={l.d} pathLength="1" />
+            <path class="flow__laser flow__laser--head" d={l.d} pathLength="1" />
+          </g>
+        ))}
+      </svg>
+      {lasers.map((l) => (
+        <span
+          class="flow__hit"
+          style={`--c:${laserColor[l.hue]};--dur:${l.dur}s;--delay:${l.delay}s;--y:${laserHitY(l.d).toFixed(2)}%`}
+          aria-hidden="true"
+        />
+      ))}
+      <div class="flow__gate-band" data-flow-band>
+        <img src="/svg/strands-gate.svg" alt="" width="242" height="56" />
+      </div>
+      {lanes.map((l) => (
+        <div
+          class="flow__lane"
+          style={`--top:${l.top}%;--h:${l.height}%;--bleed:${l.bleedY}%`}
+          data-flow-lane={l.id}
+        >
+          {/* Phones get a third of the strands, so the dashes stay apart at the smaller size. */}
+          <picture>
+            <source media="(max-width: 48rem)" srcset={`/svg/lane-${l.id}-m.svg`} />
+            <img src={`/svg/lane-${l.id}.svg`} alt="" width="649" height="197" loading="lazy" />
+          </picture>
+        </div>
+      ))}
+      <canvas class="flow__canvas" data-flow-canvas></canvas>
+    </div>
+
+    <ol class="flow__gates" aria-label="The four gates every datapoint passes">
+      {flow.stages.map((s, i) => (
+        <li
+          class:list={['flow__gate', { 'is-solid': gates[i].solid }]}
+          style={`--x:${gates[i].x}%;--n:${i}`}
+          data-flow-gate
+        >
+          <span class="flow__gate-name">{s.name}</span>
+          <span class="flow__gate-role">{s.role}</span>
+        </li>
+      ))}
+    </ol>
+
+    <ul class="flow__pills" aria-label="Where the data goes">
+      {products.map((p) => (
+        <li
+          class="flow__pill-wrap"
+          style={`--x:${pills[p.id].x}%;--y:${pills[p.id].y}%;--r:${pills[p.id].rotate}deg`}
+          data-flow-pill={p.id}
+        >
+          <a class="flow__pill" href={`#product-${p.id}`} style={`--hue:var(--c-${p.id})`}>
+            <Image src={p.tabIcon} alt="" width={64} class="flow__pill-icon" />
+            <span class="flow__pill-text">
+              <span class="flow__pill-name">{p.name}</span>
+              <span class="flow__pill-hint mono">{p.flowHint}</span>
+            </span>
+            <Arrow class="flow__pill-arrow" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <footer class="flow__foot" data-reveal>
+    <p>{flow.footnote}</p>
+    <a class="flow__link" href={flow.link.href}>
+      {flow.link.label} <Arrow />
+    </a>
+  </footer>
+</section>
+
+<script>
+  import { onNearViewport, prefersReducedMotion, supportsWebGL } from '../../scripts/lazy';
+  import type { Lane } from '../../scripts/flow-scene';
+
+  // Scroll-driven build of the flow diagram, plus the 3D datapoint stream.
+  // Loaded only as the section approaches; nothing here blocks first paint.
+  const section = document.querySelector<HTMLElement>('[data-flow]');
+  const stage = section?.querySelector<HTMLElement>('[data-flow-stage]');
+  const canvas = section?.querySelector<HTMLCanvasElement>('[data-flow-canvas]');
+  const reduced = prefersReducedMotion();
+
+  if (section && stage && canvas) {
+    onNearViewport(
+      section,
+      async () => {
+        section.classList.add('is-near');
+        // Lasers and other CSS loops only run while the section is on screen.
+        new IntersectionObserver(([e]) =>
+          section.classList.toggle('is-onscreen', e.isIntersecting),
+        ).observe(section);
+        const webgl = supportsWebGL();
+        const [{ gsap }, { ScrollTrigger }, sceneModule] = await Promise.all([
+          import('gsap'),
+          import('gsap/ScrollTrigger'),
+          webgl ? import('../../scripts/flow-scene') : Promise.resolve(null),
+        ]);
+        gsap.registerPlugin(ScrollTrigger);
+
+        const compact = window.matchMedia('(max-width: 48rem)').matches;
+        const scene = sceneModule?.mountFlowScene(canvas, {
+          count: compact ? 1000 : 2600,
+          compact,
+          reduced,
+        });
+
+        // Hovering or focusing a product pill brings its lane forward.
+        section.querySelectorAll<HTMLElement>('[data-flow-pill]').forEach((pill) => {
+          const lane = pill.dataset.flowPill as Lane;
+          const on = () => scene?.focus(lane);
+          const off = () => scene?.focus(null);
+          pill.addEventListener('pointerenter', on);
+          pill.addEventListener('pointerleave', off);
+          pill.addEventListener('focusin', on);
+          pill.addEventListener('focusout', off);
+        });
+
+        if (reduced) return;
+
+        const q = <T extends Element>(sel: string) => gsap.utils.toArray<T>(sel, section);
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: stage,
+            // Starts as the stage enters and is fully built before its centre reaches the middle of the screen.
+            start: 'top 98%',
+            end: 'center 64%',
+            scrub: 0.3,
+            onUpdate: (st) => {
+              scene?.setReveal(Math.min(1, st.progress * 1.15));
+              // Once built, drop the reveal masks and blurs: the lasers animate every frame,
+              // and a mask plus filter on them would be re-composited each time.
+              section.classList.toggle('is-built', st.progress > 0.995);
+            },
+          },
+        });
+        // Strands draw in left to right behind a soft, blurred leading edge (see .flow__art > * below),
+        // then the gate band, the gates, the lanes and the pills.
+        const soft = (from: number) => ({ '--rv': from });
+        tl.fromTo(q('[data-flow-strands]'), soft(0), { ...soft(1), duration: 0.42 })
+          .fromTo(q('[data-flow-band]'), soft(0), { ...soft(1), duration: 0.2 }, 0.32)
+          .fromTo(
+            q('[data-flow-gate]'),
+            { autoAlpha: 0, y: 14, filter: 'blur(4px)' },
+            { autoAlpha: 1, y: 0, filter: 'blur(0px)', stagger: 0.05, duration: 0.12 },
+            0.36,
+          )
+          .fromTo(
+            q('[data-flow-lane]'),
+            soft(0),
+            { ...soft(1), stagger: 0.04, duration: 0.32 },
+            0.5,
+          )
+          // Fade the glass pill itself, never an ancestor: opacity on a parent would stop its
+          // backdrop blur from rendering until the fade ends. The wrapper only moves.
+          .fromTo(
+            q('[data-flow-pill]'),
+            { xPercent: -30, scale: 0.9 },
+            { xPercent: 0, scale: 1, stagger: 0.05, duration: 0.16 },
+            0.74,
+          )
+          .fromTo(
+            q('.flow__pill'),
+            { autoAlpha: 0 },
+            { autoAlpha: 1, stagger: 0.05, duration: 0.12 },
+            0.74,
+          );
+
+        // Gates pulse in sequence once the diagram is built, like data passing through.
+        ScrollTrigger.create({
+          trigger: stage,
+          start: 'center 66%',
+          once: true,
+          onEnter: () => section.classList.add('is-flowing'),
+        });
+      },
+      '600px',
+    );
+  }
+</script>
+
+<style>
+  .flow {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: clamp(5rem, 8.6vw, 7.75rem) clamp(4rem, 8vw, 6rem);
+    background: var(--c-dark);
+    color: #fff;
+  }
+  /* Figma riso_texture (37773:3381): a halftone tile at 50%, soft-light over the black.
+     The image is only requested once the section is near (.is-near), so it never competes with the hero. */
+  .flow__noise {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.28;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+  .flow.is-near .flow__noise {
+    background: url('/textures/riso.png') 0 0 / 874.57px 1166.09px;
+  }
+
+  .flow__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    width: min(30.5rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    text-align: center;
+  }
+  .flow__title {
+    font-size: var(--fs-display);
+    line-height: 0.97;
+    letter-spacing: var(--tracking-display);
+    background: linear-gradient(to bottom, #fff 19%, #696969);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* The gradient on the h2 would override the dot's own; reset it. */
+  .flow__title .dot {
+    -webkit-text-fill-color: transparent;
+  }
+  .flow__sub {
+    color: var(--c-white-60);
+    line-height: 1.7;
+  }
+
+  /* --- Stage -------------------------------------------------------------- */
+  .flow__stage {
+    position: relative;
+    width: max(100.6vw, 60rem);
+    aspect-ratio: 1449 / 400;
+    /* Shifted so the Draft line and the end of "Sign off" sit exactly either side of centre. */
+    margin: clamp(2.5rem, 3.3vw, 3rem) 0 0 calc(50% - 1.215vw - 1.8rem);
+    translate: -50% 0;
+  }
+  .flow__art,
+  .flow__canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .flow__canvas {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .flow__strands {
+    position: absolute;
+    left: 0;
+    top: 4.49%;
+    width: 43.06%;
+    height: 90.93%;
+  }
+  /* Laser pulses along some of the strands: a soft coloured tail with a bright head, both
+     moving at the same speed (their leading edges stay together), then a long rest. */
+  .flow__lasers {
+    position: absolute;
+    left: 0;
+    top: 4.49%;
+    width: 43.06%;
+    height: 90.93%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .flow__laser {
+    fill: none;
+    stroke: var(--c);
+    stroke-linecap: round;
+    stroke-dasharray: var(--len) 3px;
+    stroke-dashoffset: var(--len);
+    opacity: 0;
+    animation: laser var(--dur) linear var(--delay) infinite paused;
+  }
+  .flow__laser--tail {
+    --len: 0.3px;
+    stroke-width: 1px;
+    --peak: 0.35;
+  }
+  .flow__laser--head {
+    --len: 0.04px;
+    stroke-width: 1.25px;
+    --peak: 0.85;
+  }
+  /* A wide faint stroke riding with the head is the glow (a drop-shadow filter on
+     ten animating paths would be re-rendered every frame). */
+  .flow__laser--glow {
+    --len: 0.05px;
+    stroke-width: 3px;
+    stroke-linecap: round;
+    --peak: 0.22;
+  }
+  :global(.flow.is-onscreen.is-flowing) :is(.flow__laser, .flow__hit) {
+    animation-play-state: running;
+  }
+  /* As each laser reaches the Draft gate, the gate takes its colour for a moment: a soft
+     bloom where it lands and the gate line lighting up around it. Same duration and delay
+     as its laser, and the flash sits at 43% of the cycle, the moment the head arrives
+     (it travels 1.3 path lengths over 55%). Opacity and scale only, so it stays on the GPU. */
+  .flow__hit {
+    position: absolute;
+    left: 43.06%;
+    top: var(--y);
+    width: 2.5rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--c) 38%, transparent),
+      transparent
+    );
+    translate: -50% -50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: flow-hit var(--dur) linear var(--delay) infinite paused;
+  }
+  .flow__hit::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 0.5px);
+    top: -60%;
+    width: 1px;
+    height: 220%;
+    background: linear-gradient(180deg, transparent, var(--c), transparent);
+  }
+  @keyframes flow-hit {
+    0%,
+    40% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    43.5% {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    62%,
+    100% {
+      opacity: 0;
+      transform: scale(1.2);
+    }
+  }
+  @keyframes laser {
+    0% {
+      stroke-dashoffset: var(--len);
+      opacity: 0;
+    }
+    6% {
+      opacity: var(--peak);
+    }
+    46% {
+      opacity: var(--peak);
+    }
+    55%,
+    100% {
+      stroke-dashoffset: calc(var(--len) - 1.3px);
+      opacity: 0;
+    }
+  }
+  .flow__gate-band {
+    position: absolute;
+    left: 43.06%;
+    top: 43%;
+    width: 16.66%;
+    height: 13.93%;
+  }
+  /* Scroll reveal: a feathered mask sweeps left to right while the art comes into focus.
+     --rv runs 0 → 1 (set by GSAP); it defaults to 1, so without JS everything shows. */
+  .flow__strands,
+  .flow__lasers,
+  .flow__gate-band,
+  .flow__lane {
+    --edge: calc(var(--rv, 1) * 145% - 45%);
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 var(--edge),
+      transparent calc(var(--edge) + 45%)
+    );
+    mask-image: linear-gradient(90deg, #000 var(--edge), transparent calc(var(--edge) + 45%));
+    filter: blur(calc((1 - var(--rv, 1)) * 6px));
+  }
+  :global(.flow.is-built) :is(.flow__strands, .flow__lasers, .flow__gate-band, .flow__lane) {
+    -webkit-mask-image: none;
+    mask-image: none;
+    filter: none;
+  }
+  :global(.flow.is-built) [data-flow-gate] {
+    filter: none !important;
+  }
+  .flow__gate-band img {
+    position: absolute;
+    inset: -0.81% 0;
+    width: 100%;
+    height: 101.62%;
+  }
+  .flow__lane {
+    position: absolute;
+    left: 59.72%;
+    top: var(--top);
+    width: 43.41%;
+    height: var(--h);
+  }
+  .flow__lane img {
+    position: absolute;
+    left: -1.59%;
+    top: calc(-1 * var(--bleed));
+    width: 103.18%;
+    height: calc(100% + 2 * var(--bleed));
+    max-width: none;
+  }
+
+  /* --- Gates (HTML so the labels stay crisp and readable) ----------------- */
+  .flow__gate {
+    position: absolute;
+    left: var(--x);
+    top: 21.5%;
+    height: 55.8%;
+    padding-left: 8px;
+    border-left: 1px solid rgb(255 255 255 / 0.3);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+  .flow__gate.is-solid {
+    border-left-color: #fff;
+  }
+  /* A light pulse runs down each gate in turn: Draft, Decide, Check, Sign off. */
+  .flow__gate::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 0;
+    width: 1px;
+    height: 30%;
+    background: linear-gradient(180deg, transparent, #fff, transparent);
+    opacity: 0;
+  }
+  .flow:global(.is-flowing) .flow__gate::before {
+    animation: gate-pulse 2.8s var(--ease-out) infinite;
+    animation-delay: calc(var(--n) * 0.35s);
+  }
+  @keyframes gate-pulse {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    15% {
+      opacity: 1;
+    }
+    45%,
+    100% {
+      opacity: 0;
+      transform: translateY(240%);
+    }
+  }
+  .flow__gate-name {
+    display: block;
+  }
+  .flow__gate.is-solid .flow__gate-name {
+    background: linear-gradient(to left, var(--c-sky), var(--c-lavender) 50%, var(--c-peach));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .flow__gate-role {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--c-white-60);
+  }
+
+  /* --- Product pills ------------------------------------------------------ */
+  /* A pill that takes keyboard focus shows in full even if the scroll build hasn't reached it
+     (the build sets opacity inline, hence !important). */
+  .flow__pill-wrap:focus-within {
+    opacity: 1 !important;
+  }
+  .flow__pill-wrap {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    rotate: var(--r);
+  }
+  /* Lane pills: where each stream of data ends up. Plain glass with a one-line hint, so the
+     three destinations read at a glance; hover grows them on the same spring as the buttons. */
+  .flow__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px 9px 12px;
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 0.08);
+    -webkit-backdrop-filter: blur(15px);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+    color: var(--c-white);
+    text-decoration: none;
+    transition:
+      background-color 0.6s var(--ease-out),
+      scale 0.45s var(--ease-spring);
+  }
+  .flow__pill:hover,
+  .flow__pill:focus-visible {
+    scale: 1.04;
+    background-color: rgb(255 255 255 / 0.13);
+  }
+  .flow__pill-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+  }
+  .flow__pill-name {
+    font-size: var(--fs-btn);
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .flow__pill-hint {
+    font-size: var(--fs-mono);
+    line-height: normal;
+    color: var(--c-white-62);
+  }
+  .flow__pill :global(.flow__pill-arrow) {
+    margin-left: 2px;
+    color: var(--c-white-60);
+    transition:
+      translate 0.45s var(--ease-spring),
+      color 0.6s var(--ease-out);
+  }
+  .flow__pill:hover :global(.flow__pill-arrow) {
+    color: var(--c-white);
+  }
+  .flow__pill :global(.flow__pill-icon) {
+    width: 30px;
+    height: 32px;
+    object-fit: contain;
+  }
+
+  .flow__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    width: min(34rem, 100% - 2 * var(--gutter));
+    margin: clamp(2.5rem, 4vw, 3.75rem) auto 0;
+    text-align: center;
+    font-size: var(--fs-btn);
+  }
+  .flow__foot p {
+    color: var(--c-white-60);
+  }
+  .flow__link {
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* On small screens the stage is wider than the viewport (strands bleed off
+     both edges), and the product pills drop into a row underneath. */
+  @media (max-width: 48rem) {
+    /* The whole route fits the screen: from the last third of the strands, through the gates,
+       to the three product pills at the lane ends (70% of the stage at the centre). Only the
+       art scales with the stage; the labels keep a readable size. */
+    .flow__stage {
+      width: 150vw;
+      margin-left: 50%;
+      translate: -70% 0;
+    }
+    .flow__pill-hint,
+    .flow__pill :global(.flow__pill-arrow) {
+      display: none;
+    }
+    /* Room above and below for the longer gate lines. */
+    .flow__stage {
+      margin-block: 2.75rem 1rem;
+    }
+    /* The gate lines run well above and below the diagram, and each name sits on the part
+       above it, so no name crosses the stream. */
+    .flow__gate {
+      top: -6%;
+      height: 112%;
+      padding-left: 4px;
+      font-size: 0.6875rem;
+    }
+    /* The outer lanes fan wider than on desktop (the points follow, see flow-scene.ts),
+       so the three pills have room between them. */
+    .flow__lane[data-flow-lane='realm'] {
+      top: 6%;
+      height: 50.84%;
+    }
+    .flow__lane[data-flow-lane='robotics'] {
+      height: 50.34%;
+    }
+    .flow__pill-wrap[data-flow-pill='realm'] {
+      top: 1%;
+    }
+    .flow__pill-wrap[data-flow-pill='robotics'] {
+      top: 80.5%;
+    }
+    /* Gates sit about 30px apart here, so their names run up the gate lines. */
+    .flow__gate-name {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+    }
+    .flow__gate-role {
+      display: none;
+    }
+    .flow__foot {
+      margin-top: 3rem;
+    }
+  }
+  @media (max-width: 30rem) {
+    /* Phones: compact pills (names only) at the lane ends. */
+    .flow__pill {
+      gap: 7px;
+      padding: 6px 11px 6px 8px;
+    }
+    .flow__pill-name {
+      font-size: var(--fs-small);
+    }
+    .flow__pill :global(.flow__pill-icon) {
+      width: 20px;
+      height: 22px;
+    }
+  }
+</style>

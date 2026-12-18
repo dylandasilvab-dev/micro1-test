@@ -1,0 +1,279 @@
+---
+import Arrow from './Arrow.astro';
+import { contact } from '../content/home';
+---
+
+<!--
+  "Talk to our team" lead form. Netlify detects the form at deploy time
+  (data-netlify) and stores submissions; the honeypot field filters bots.
+  Every [data-contact-open] link opens it, so the main CTA never leaves the page.
+-->
+<dialog
+  id="contact"
+  class="contact"
+  aria-labelledby="contact-title"
+  data-contact
+  data-lenis-prevent
+>
+  <div class="contact__panel">
+    <button class="contact__close" type="button" aria-label={contact.close} data-contact-close>
+      <span aria-hidden="true">×</span>
+    </button>
+
+    <header class="contact__head">
+      <h2 id="contact-title">{contact.title}</h2>
+      <p>{contact.subtitle}</p>
+    </header>
+
+    <form
+      name={contact.formName}
+      method="POST"
+      data-netlify="true"
+      netlify-honeypot="bot-field"
+      class="contact__form"
+      data-contact-form
+    >
+      <input type="hidden" name="form-name" value={contact.formName} />
+      <p class="visually-hidden" aria-hidden="true">
+        <label>
+          {contact.honeypot} <input name="bot-field" tabindex="-1" autocomplete="off" />
+        </label>
+      </p>
+
+      <div class="contact__row">
+        <label class="contact__field">
+          <span>{contact.fields.name}</span>
+          <input name="name" type="text" autocomplete="name" required />
+        </label>
+        <label class="contact__field">
+          <span>{contact.fields.email}</span>
+          <input name="email" type="email" autocomplete="email" inputmode="email" required />
+        </label>
+      </div>
+      <label class="contact__field">
+        <span>{contact.fields.company}</span>
+        <input name="company" type="text" autocomplete="organization" required />
+      </label>
+      <label class="contact__field">
+        <span>{contact.fields.interest}</span>
+        <select name="interest" required>
+          {contact.interests.map((i) => (
+            <option value={i}>{i}</option>
+          ))}
+        </select>
+      </label>
+      <label class="contact__field">
+        <span>{contact.fields.message}</span>
+        <textarea name="message" rows="3"></textarea>
+      </label>
+
+      <button class="btn btn--dark contact__submit" type="submit">
+        {contact.submit} <Arrow />
+      </button>
+      <p
+        class="contact__status"
+        role="status"
+        aria-live="polite"
+        data-contact-status
+        data-success={contact.success}
+        data-error={contact.error}
+      ></p>
+    </form>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-contact]');
+  const form = dialog?.querySelector<HTMLFormElement>('[data-contact-form]');
+  const status = dialog?.querySelector<HTMLElement>('[data-contact-status]');
+
+  if (dialog && form && status) {
+    let opener: HTMLElement | null = null;
+
+    const open = (trigger?: HTMLElement) => {
+      opener = trigger ?? null;
+      if (!dialog.open) dialog.showModal();
+      dialog.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+    };
+
+    document.addEventListener('click', (e) => {
+      const trigger = (e.target as Element).closest<HTMLElement>('[data-contact-open]');
+      if (!trigger) return;
+      e.preventDefault();
+      open(trigger);
+    });
+    dialog.querySelector('[data-contact-close]')?.addEventListener('click', () => dialog.close());
+    // Click on the backdrop closes the dialog.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+
+    // Deep links to /#contact open the form too.
+    if (location.hash === '#contact') open();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submit = form.querySelector<HTMLButtonElement>('[type="submit"]');
+      if (submit) submit.disabled = true;
+      status.textContent = '';
+      try {
+        const body = new URLSearchParams(
+          new FormData(form) as unknown as Record<string, string>,
+        ).toString();
+        const res = await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body,
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        form.reset();
+        status.textContent = status.dataset.success ?? '';
+        status.dataset.state = 'ok';
+      } catch {
+        status.textContent = status.dataset.error ?? '';
+        status.dataset.state = 'error';
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .contact {
+    width: min(35rem, 100% - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: var(--c-surface);
+    color: var(--c-ink);
+    box-shadow: 0 40px 120px -30px rgb(10 11 14 / 0.55);
+  }
+  .contact::backdrop {
+    background: rgb(14 12 11 / 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .contact[open] {
+    animation: contact-in 0.45s var(--ease-out);
+  }
+  @keyframes contact-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .contact[open] {
+      animation: none;
+    }
+  }
+
+  .contact__panel {
+    position: relative;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+  }
+  .contact__close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--c-line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--c-ink);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .contact__close:hover {
+    border-color: var(--c-ink);
+  }
+
+  .contact__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-right: 3rem;
+  }
+  .contact__head h2 {
+    font-size: var(--fs-card);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .contact__head p {
+    color: var(--c-ink-62);
+  }
+
+  .contact__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.75rem;
+  }
+  .contact__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .contact__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: var(--fs-small);
+    color: var(--c-ink-72);
+  }
+  .contact__field input,
+  .contact__field select,
+  .contact__field textarea {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--c-line-strong);
+    border-radius: 10px;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font: inherit;
+    font-size: var(--fs-body);
+    transition: border-color 0.2s;
+  }
+  .contact__field textarea {
+    resize: vertical;
+  }
+  .contact__field :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  .contact__submit {
+    align-self: flex-start;
+    margin-top: 0.5rem;
+  }
+  .contact__submit:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .contact__status {
+    font-size: var(--fs-small);
+  }
+  .contact__status[data-state='ok'] {
+    color: var(--c-accent);
+  }
+  .contact__status[data-state='error'] {
+    color: var(--c-error);
+  }
+
+  @media (max-width: 30rem) {
+    .contact__row {
+      grid-template-columns: 1fr;
+    }
+    .contact__submit {
+      align-self: stretch;
+    }
+  }
+</style>

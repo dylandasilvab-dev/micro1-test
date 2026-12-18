@@ -1,0 +1,187 @@
+---
+import { logos } from '../../content/home';
+
+const corners = ['tl', 'tr', 'bl', 'br'] as const;
+---
+
+<section class="logos" aria-labelledby="logos-title" data-logos>
+  <div class="container container--content">
+    <h2 id="logos-title" class="logos__label mono eyebrow" data-reveal>
+      {logos.label.map((part, i) => (
+        <span>
+          {i > 0 && ' '}
+          {part}
+        </span>
+      ))}
+    </h2>
+
+    <div class="logos__frame">
+      {corners.map((c) => (
+        <img
+          class={`logos__plus logos__plus--${c}`}
+          src="/svg/plus.svg"
+          alt=""
+          width="9"
+          height="9"
+          aria-hidden="true"
+        />
+      ))}
+
+      <!-- Desktop: five equal cells. Mobile: the same list scrolls as a marquee. -->
+      <div class="logos__viewport">
+        <ul class="logos__track">
+          {logos.items.map((l, i) => (
+            <li class="logos__cell" data-logo data-reveal style={`--i:${i + 1}`}>
+              <img
+                src={l.src}
+                alt={l.name}
+                width={l.width}
+                height={l.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </li>
+          ))}
+          {logos.items.map((l) => (
+            <li class="logos__cell logos__cell--clone" aria-hidden="true">
+              <img
+                src={l.src}
+                alt=""
+                width={l.width}
+                height={l.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .logos {
+    padding-block: clamp(3.5rem, 7vw, 6.5rem);
+  }
+  .logos .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1.75rem, 3vw, 2.5rem);
+  }
+  .logos__label {
+    display: inline-block;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: center;
+  }
+  /* Phones: two set lines instead of a wrap, so the grey box is only as wide as the text. */
+  @media (max-width: 30rem) {
+    .logos__label {
+      padding-inline: 1rem;
+      border-radius: 1.25rem;
+    }
+    .logos__label span {
+      display: block;
+    }
+  }
+
+  .logos__frame {
+    position: relative;
+    width: 100%;
+    border-block: 1px solid var(--c-line);
+  }
+  .logos__plus {
+    position: absolute;
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+  }
+  .logos__plus--tl,
+  .logos__plus--bl {
+    left: -4.5px;
+  }
+  .logos__plus--tr,
+  .logos__plus--br {
+    right: -4.5px;
+  }
+  .logos__plus--tl,
+  .logos__plus--tr {
+    top: -5px;
+  }
+  .logos__plus--bl,
+  .logos__plus--br {
+    bottom: -5px;
+  }
+
+  .logos__viewport {
+    overflow: hidden;
+  }
+  .logos__track {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .logos__cell {
+    display: grid;
+    place-items: center;
+    height: 7.5rem;
+    border-left: 1px solid var(--c-line);
+  }
+  .logos__cell:first-child {
+    border-left-color: transparent;
+  }
+  .logos__cell img {
+    width: auto;
+    height: auto;
+    max-width: min(var(--w, 8rem), 70%);
+    opacity: 0.6;
+    transition: opacity 0.3s var(--ease-out);
+  }
+  .logos__cell:hover img {
+    opacity: 1;
+  }
+  .logos__cell--clone {
+    display: none;
+  }
+
+  /* Below tablet width five logos do not fit legibly: run them as a marquee. */
+  @media (max-width: 47.99rem) {
+    .logos__viewport {
+      mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+    .logos__track {
+      display: flex;
+      width: max-content;
+      animation: logos-marquee 28s linear infinite;
+    }
+    .logos__cell,
+    .logos__cell--clone {
+      display: grid;
+      width: 9.5rem;
+      height: 5.5rem;
+      border-left-color: transparent;
+    }
+  }
+
+  @media (max-width: 47.99rem) and (prefers-reduced-motion: reduce) {
+    .logos__viewport {
+      mask-image: none;
+    }
+    .logos__track {
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      animation: none;
+    }
+    .logos__cell--clone {
+      display: none;
+    }
+  }
+
+  @keyframes logos-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+</style>
