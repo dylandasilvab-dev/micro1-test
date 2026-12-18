@@ -199,7 +199,8 @@ export function mountFlowScene(
     uTime: { value: 0 },
     uReveal: { value: opts.reduced ? 1 : 0 },
     uAspect: { value: 1 },
-    uPixel: { value: dpr * (opts.compact ? 0.8 : 1) },
+    // Desktop points 1.4x the base so the stream reads at full width; phones stay small to fit.
+    uPixel: { value: dpr * (opts.compact ? 0.8 : 1.4) },
     uFocus: { value: -1 },
     // Phones fan the outer lanes wider (matching the lane art in Flow.astro), so the pills don't crowd.
     uLaneY: { value: new THREE.Vector3(LANES[0].y - (opts.compact ? 0.07 : 0), LANES[1].y, LANES[2].y + (opts.compact ? 0.07 : 0)) },
