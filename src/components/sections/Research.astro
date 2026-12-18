@@ -1,0 +1,41 @@
+---
+import { research } from '../../content/home';
+---
+
+<!-- Stub: benchmark cards with scroll-animated score bars. -->
+<section id="research" class="section" aria-labelledby="research-title">
+  <div class="container">
+    <h2 id="research-title">{research.title}</h2>
+    <p>{research.subtitle}</p>
+    <div class="cards">
+      {
+        research.benchmarks.map((b) => (
+          <article>
+            <span class="mono">{b.index}</span>
+            <h3>{b.name}</h3>
+            <p>{b.description}</p>
+            <p class="mono">{b.metric}</p>
+            <ul>
+              {b.rows.map((row) => (
+                <li>
+                  {row.model}
+                  {row.preview && ' *'}: {row.score.toFixed(1)}%
+                </li>
+              ))}
+            </ul>
+            <a href={b.href}>View full benchmark →</a>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+</style>

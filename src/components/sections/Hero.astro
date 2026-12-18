@@ -1,0 +1,34 @@
+---
+import { hero } from '../../content/home';
+---
+
+<!-- Stub: structure and copy only. Final layout, styling and the 3D scene follow the final Figma design. -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container">
+    <h1 id="hero-title">{hero.title.map((line) => <span>{line}</span>)}</h1>
+    <p>{hero.subtitle}</p>
+    <div class="hero__ctas">
+      <a class="btn btn--primary" href={hero.primaryCta.href}>{hero.primaryCta.label}</a>
+      <a class="btn btn--ghost" href={hero.secondaryCta.href}>{hero.secondaryCta.label}</a>
+    </div>
+    <ul class="hero__chips" aria-label="What the data lab produces">
+      {hero.chips.map((c) => <li><span class="mono">{c.eyebrow}</span> {c.value}</li>)}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: 10rem var(--space-section);
+  }
+  h1 span {
+    display: block;
+    font-size: var(--fs-display);
+  }
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+</style>

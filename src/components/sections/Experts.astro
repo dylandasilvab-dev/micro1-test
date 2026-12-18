@@ -1,0 +1,21 @@
+---
+import { experts } from '../../content/home';
+---
+
+<section id="experts" class="section" aria-labelledby="experts-title">
+  <div class="container">
+    <h2 id="experts-title">{experts.title}</h2>
+    <p>{experts.subtitle}</p>
+    <a class="btn btn--primary" href={experts.cta.href}>{experts.cta.label} <span class="arrow" aria-hidden="true">↗</span></a>
+  </div>
+</section>
+
+<style>
+  h2 {
+    font-size: var(--fs-h2);
+    max-width: 16ch;
+  }
+  .btn {
+    margin-top: 2rem;
+  }
+</style>

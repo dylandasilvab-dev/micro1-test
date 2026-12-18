@@ -1,0 +1,29 @@
+---
+import { products } from '../../content/home';
+---
+
+<!-- Stub: becomes a tabbed product showcase; visuals exported from Figma. -->
+<section id="products" class="section" aria-label="Products">
+  <div class="container products">
+    {
+      products.map((p) => (
+        <article id={`product-${p.id}`}>
+          <h3>{p.name}</h3>
+          <p>{p.summary}</p>
+          <a class="btn btn--primary" href={p.cta.href}>{p.cta.label}</a>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .products {
+    display: grid;
+    gap: 3rem;
+  }
+  h3 {
+    font-size: var(--fs-h3);
+    font-weight: 500;
+  }
+</style>

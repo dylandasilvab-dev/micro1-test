@@ -1,0 +1,30 @@
+---
+import { flow, products } from '../../content/home';
+---
+
+<!-- Stub: the scroll-driven 3D flow scene mounts here once the design is final. -->
+<section id="flow" class="section flow" aria-labelledby="flow-title">
+  <div class="container">
+    <h2 id="flow-title">{flow.title}</h2>
+    <p>{flow.subtitle}</p>
+    <ol class="flow__stages">
+      {flow.stages.map((s) => <li><strong>{s.name}</strong> <span class="mono">{s.role}</span></li>)}
+    </ol>
+    <p class="mono">{flow.loopLabel}</p>
+    <ul class="flow__outputs">
+      {products.map((p) => <li><a href={`#product-${p.id}`}>{p.name}</a></li>)}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .flow__stages,
+  .flow__outputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

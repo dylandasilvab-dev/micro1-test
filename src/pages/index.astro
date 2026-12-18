@@ -1,15 +1,24 @@
 ---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Hero from '../components/sections/Hero.astro';
+import LogoBar from '../components/sections/LogoBar.astro';
+import Flow from '../components/sections/Flow.astro';
+import Products from '../components/sections/Products.astro';
+import Research from '../components/sections/Research.astro';
+import Experts from '../components/sections/Experts.astro';
+import Footer from '../components/sections/Footer.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Homepage</title>
-	</head>
-	<body>
-		<h1>Homepage</h1>
-	</body>
-</html>
+<Base>
+  <Nav />
+  <main id="main">
+    <Hero />
+    <LogoBar />
+    <Flow />
+    <Products />
+    <Research />
+    <Experts />
+  </main>
+  <Footer />
+</Base>

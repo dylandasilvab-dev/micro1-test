@@ -1,0 +1,71 @@
+---
+import { footer, site } from '../../content/home';
+---
+
+<footer id="contact" class="footer">
+  <div class="container">
+    <div class="footer__top">
+      <div>
+        <p class="footer__logo">{site.name}.</p>
+        <address>{footer.address.map((line) => <span>{line}</span>)}</address>
+      </div>
+      {
+        footer.columns.map((col) => (
+          <nav aria-label={col.heading}>
+            <p class="mono">{col.heading}</p>
+            <ul>{col.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+          </nav>
+        ))
+      }
+    </div>
+    <div class="footer__bottom mono">
+      <span>{footer.copyright}</span>
+      {footer.legal.map((l) => <a href={l.href}>{l.label}</a>)}
+      <ul>{footer.social.map((s) => <li><a href={s.href} rel="noopener">{s.label}</a></li>)}</ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-block: 5rem 2rem;
+    border-top: 1px solid var(--c-line);
+    font-size: var(--fs-small);
+  }
+  .footer__top {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 2rem;
+  }
+  .footer__logo {
+    font-weight: 600;
+    font-size: 1.25rem;
+  }
+  address {
+    font-style: normal;
+    color: var(--c-ink-2);
+  }
+  address span {
+    display: block;
+  }
+  ul {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    text-decoration: none;
+  }
+  .footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-top: 4rem;
+    color: var(--c-ink-3);
+  }
+  .footer__bottom ul {
+    display: flex;
+    gap: 1rem;
+    margin: 0 0 0 auto;
+  }
+</style>
