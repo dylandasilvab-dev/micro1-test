@@ -2,7 +2,8 @@
  * Base motion for the whole page: viewport reveals, typed mono logs, number
  * count-ups and the product tab scroll-spy. Plain DOM + IntersectionObserver,
  * so it costs a few kB and never blocks first paint. Scroll-scrubbed scenes
- * (flow, footer) load GSAP separately when they come near the viewport.
+ * (flow, products, footer) load GSAP separately when they come near the
+ * viewport; smooth scrolling (Lenis) loads once the page is idle.
  */
 import { prefersReducedMotion } from './lazy';
 
@@ -119,9 +120,15 @@ productTabs();
 
 // The product dashboards are small and below the fold: wire them once the page is idle.
 const dashes = () =>
-  Promise.all([import('./dashboards'), import('./dash-tour')]).then(([d, t]) => {
+  Promise.all([import('./dashboards'), import('./dash-demo')]).then(([d, demo]) => {
     d.initDashboards();
-    t.initDashTours();
+    demo.initDashDemos();
   });
-if ('requestIdleCallback' in window) requestIdleCallback(dashes, { timeout: 2000 });
-else setTimeout(dashes, 600);
+const idle = (fn: () => void, timeout: number) =>
+  'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 600);
+idle(dashes, 2000);
+
+// Smooth wheel and trackpad scrolling on mouse-driven screens; touch stays native.
+if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  idle(() => import('./smooth-scroll').then((m) => m.initSmoothScroll()), 1500);
+}

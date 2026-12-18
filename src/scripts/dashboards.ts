@@ -33,7 +33,6 @@ function realm(root: HTMLElement) {
   const duration = root.querySelector<HTMLElement>('[data-realm-duration]')!;
   const calls = root.querySelector<HTMLElement>('[data-realm-calls]')!;
   const segs = [...root.querySelectorAll<HTMLElement>('.realm__seg')];
-  const rows = [...root.querySelectorAll<HTMLElement>('[data-realm-row]')];
   const counts = [...root.querySelectorAll<HTMLElement>('[data-realm-count]')];
   const done = root.querySelector<HTMLElement>('[data-realm-done]');
   const finalReward = Number(reward.textContent);
@@ -41,16 +40,43 @@ function realm(root: HTMLElement) {
   const finalSeconds = Number(duration.dataset.seconds);
   const fmtTime = (s: number) => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`;
 
-  // Criteria rows expand and collapse.
-  root.querySelectorAll<HTMLElement>('[data-realm-crit]').forEach((sec) => {
-    const head = sec.querySelector<HTMLButtonElement>('.realm__crit-head')!;
-    if (!sec.querySelector('.realm__table')) head.setAttribute('aria-disabled', 'true');
-    head.addEventListener('click', () => {
-      if (!sec.querySelector('.realm__table')) return;
-      const open = sec.classList.toggle('is-open');
-      head.setAttribute('aria-expanded', String(open));
+  // Criteria work like an accordion with one section always open, so the card
+  // never changes height (a collapse would shift the page on phones). The
+  // card's min-height is locked to its tallest state, in em so it scales.
+  const crits = [...root.querySelectorAll<HTMLElement>('[data-realm-crit]')];
+  const critCard = root.querySelector<HTMLElement>('.realm__criteria');
+  const setOpen = (sec: HTMLElement) =>
+    crits.forEach((c) => {
+      c.classList.toggle('is-open', c === sec);
+      c.querySelector('.realm__crit-head')?.setAttribute('aria-expanded', String(c === sec));
     });
-  });
+  const openCrit = (sec: HTMLElement) => {
+    if (sec.classList.contains('is-open')) return;
+    setOpen(sec);
+    if (reduced || !root.classList.contains('is-playing')) return;
+    // Rows of the newly opened criterion grade in quickly.
+    sec.querySelectorAll<HTMLElement>('[data-realm-row]').forEach((r, n) => {
+      r.classList.remove('is-shown', 'is-graded');
+      setTimeout(() => r.classList.add('is-shown'), 60 + n * 110);
+      setTimeout(() => r.classList.add('is-graded'), 300 + n * 110);
+    });
+  };
+  crits.forEach((sec) => sec.querySelector('.realm__crit-head')?.addEventListener('click', () => openCrit(sec)));
+  let lockedWidth = 0;
+  new ResizeObserver(() => {
+    const w = root.offsetWidth;
+    if (!critCard || !w || w === lockedWidth) return;
+    lockedWidth = w;
+    const current = crits.find((c) => c.classList.contains('is-open')) ?? crits[crits.length - 1];
+    critCard.style.minHeight = '';
+    let tallest = 0;
+    for (const c of crits) {
+      setOpen(c);
+      tallest = Math.max(tallest, critCard.offsetHeight);
+    }
+    setOpen(current);
+    critCard.style.minHeight = `${tallest / parseFloat(getComputedStyle(critCard).fontSize)}em`;
+  }).observe(root);
 
   const setStatus = (running: boolean) =>
     statuses.forEach((s) => {
@@ -65,7 +91,9 @@ function realm(root: HTMLElement) {
     const sig = signal;
     if (reduced) return;
     root.classList.add('is-playing');
-    rows.forEach((r) => r.classList.remove('is-shown', 'is-graded'));
+    // Grade the rows of whichever criterion is open.
+    const rows = [...root.querySelectorAll<HTMLElement>('.realm__crit.is-open [data-realm-row]')];
+    root.querySelectorAll('[data-realm-row]').forEach((r) => r.classList.remove('is-shown', 'is-graded'));
     setStatus(true);
     const run = tween(
       4200,
@@ -114,6 +142,9 @@ function cortex(root: HTMLElement) {
   let range = 1;
   const off = new Set<number>();
   const fmt = (el: HTMLElement, v: number) => `${v.toFixed(Number(el.dataset.decimals))}${el.dataset.suffix ?? ''}`;
+  // Counts scale with the date range; rates and averages only drift a little.
+  const kpiValue = (el: HTMLElement, scale: number) =>
+    Number(el.dataset.cortexKpi) * (el.dataset.suffix ? 1 + (scale - 1) * 0.015 : scale);
 
   // Recount the footer stats for the forms that are switched on.
   function stats() {
@@ -154,7 +185,7 @@ function cortex(root: HTMLElement) {
     signal.cancelled = true;
     signal = { cancelled: false };
     const sig = signal;
-    kpis.forEach((k) => (k.textContent = fmt(k, Number(k.dataset.cortexKpi) * scale)));
+    kpis.forEach((k) => (k.textContent = fmt(k, kpiValue(k, scale))));
     if (reduced) return;
     root.classList.remove('is-settled', 'is-drawn');
     root.classList.add('is-playing');
@@ -162,7 +193,7 @@ function cortex(root: HTMLElement) {
     root.classList.add('is-drawn');
     const run = tween(
       1400,
-      (k) => kpis.forEach((el) => (el.textContent = fmt(el, Number(el.dataset.cortexKpi) * scale * ease(k)))),
+      (k) => kpis.forEach((el) => (el.textContent = fmt(el, kpiValue(el, scale) * ease(k)))),
       sig,
     );
     await wait(500);

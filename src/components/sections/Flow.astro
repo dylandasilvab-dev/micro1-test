@@ -14,6 +14,21 @@ const lanes = [
   { id: 'cortex', top: 43.41, height: 13.71, bleedY: 19.38 },
   { id: 'robotics', top: 42.91, height: 43.34, bleedY: 6.13 },
 ] as const;
+/* Ten of the left strands (from strands-left.svg, each drawn left to right) that carry a
+   coloured laser pulse into the Draft gate, at staggered times. */
+const lasers = [
+  { d: 'M0.109042 7.67202C302.99 3.47202 438.834 180.672 623.984 180.672', hue: 'realm', dur: 6.4, delay: 0.0 },
+  { d: 'M0.109042 26.572C230.54 -44.928 501.222 159.472 623.984 159.472', hue: 'orange', dur: 7.2, delay: 2.6 },
+  { d: 'M0.109042 74.072C242.615 147.972 451.915 190.472 623.984 190.472', hue: 'cortex', dur: 5.8, delay: 5.1 },
+  { d: 'M0.109042 144.072C237.584 121.072 427.765 203.672 623.984 203.672', hue: 'realm', dur: 8.0, delay: 1.2 },
+  { d: 'M0.109042 192.972C336.197 243.072 427.765 195.072 623.984 195.072', hue: 'cortex', dur: 6.8, delay: 3.8 },
+  { d: 'M0.109042 230.472C318.084 299.072 461.978 205.672 623.984 205.672', hue: 'orange', dur: 7.6, delay: 6.4 },
+  { d: 'M0.109042 270.472C315.065 270.172 473.047 188.272 623.984 188.272', hue: 'realm', dur: 6.0, delay: 2.0 },
+  { d: 'M0.109042 298.372C332.172 314.072 496.19 177.772 623.984 177.772', hue: 'orange', dur: 8.4, delay: 4.6 },
+  { d: 'M0.109042 328.672C330.159 253.472 431.79 162.272 623.984 162.272', hue: 'cortex', dur: 7.0, delay: 0.7 },
+  { d: 'M0.109042 361.072C324.122 330.572 494.178 175.672 623.984 175.672', hue: 'realm', dur: 6.6, delay: 7.3 },
+] as const;
+const laserColor = { realm: 'var(--c-realm)', cortex: 'var(--c-cortex)', orange: 'var(--c-orange)' } as const;
 /* Where each product pill sits on its lane, and its tilt. */
 const pills: Record<string, { x: number; y: number; rotate: number }> = {
   realm: { x: 81.85, y: 9, rotate: -11.04 },
@@ -33,7 +48,17 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
   <div class="flow__stage" data-flow-stage>
     <div class="flow__art" aria-hidden="true">
       <img class="flow__strands" src="/svg/strands-left.svg" alt="" width="624" height="364" data-flow-strands />
-      <img class="flow__dots" src="/svg/strands-dots.svg" alt="" width="311" height="267" data-flow-dots />
+      <svg class="flow__lasers" viewBox="0 0 623.984 364.421" preserveAspectRatio="none" data-flow-strands>
+        {
+          lasers.map((l) => (
+            <g style={`--c:${laserColor[l.hue]};--dur:${l.dur}s;--delay:${l.delay}s`}>
+              <path class="flow__laser flow__laser--tail" d={l.d} pathLength="1" />
+              <path class="flow__laser flow__laser--glow" d={l.d} pathLength="1" />
+              <path class="flow__laser flow__laser--head" d={l.d} pathLength="1" />
+            </g>
+          ))
+        }
+      </svg>
       <div class="flow__gate-band" data-flow-band><img src="/svg/strands-gate.svg" alt="" width="242" height="56" /></div>
       {
         lanes.map((l) => (
@@ -100,6 +125,8 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
       section,
       async () => {
         section.classList.add('is-near');
+        // Lasers and other CSS loops only run while the section is on screen.
+        new IntersectionObserver(([e]) => section.classList.toggle('is-onscreen', e.isIntersecting)).observe(section);
         const webgl = supportsWebGL();
         const [{ gsap }, { ScrollTrigger }, sceneModule] = await Promise.all([
           import('gsap'),
@@ -131,17 +158,22 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: stage,
-            // Starts as the stage enters and is fully built while the whole diagram is in view.
-            start: 'top bottom',
-            end: 'center 62%',
-            scrub: 0.6,
-            onUpdate: (st) => scene?.setReveal(Math.min(1, st.progress * 1.15)),
+            // Starts just after the stage enters and is fully built while the whole diagram is in view.
+            start: 'top 92%',
+            end: 'center 52%',
+            scrub: 0.3,
+            onUpdate: (st) => {
+              scene?.setReveal(Math.min(1, st.progress * 1.15));
+              // Once built, drop the reveal masks and blurs: the lasers animate every frame,
+              // and a mask plus filter on them would be re-composited each time.
+              section.classList.toggle('is-built', st.progress > 0.995);
+            },
           },
         });
         // Strands draw in left to right behind a soft, blurred leading edge (see .flow__art > * below),
         // then the gate band, the gates, the lanes and the pills.
         const soft = (from: number) => ({ '--rv': from });
-        tl.fromTo(q('[data-flow-strands], [data-flow-dots]'), soft(0), { ...soft(1), duration: 0.42 })
+        tl.fromTo(q('[data-flow-strands]'), soft(0), { ...soft(1), duration: 0.42 })
           .fromTo(q('[data-flow-band]'), soft(0), { ...soft(1), duration: 0.2 }, 0.32)
           .fromTo(q('[data-flow-gate]'), { autoAlpha: 0, y: 14, filter: 'blur(4px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', stagger: 0.05, duration: 0.12 }, 0.36)
           .fromTo(q('[data-flow-lane]'), soft(0), { ...soft(1), stagger: 0.04, duration: 0.32 }, 0.5)
@@ -153,7 +185,7 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
         // Gates pulse in sequence once the diagram is built, like data passing through.
         ScrollTrigger.create({
           trigger: stage,
-          start: 'center 65%',
+          start: 'center 60%',
           once: true,
           onEnter: () => section.classList.add('is-flowing'),
         });
@@ -239,12 +271,63 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     width: 43.06%;
     height: 90.93%;
   }
-  .flow__dots {
+  /* Laser pulses along some of the strands: a soft coloured tail with a bright head, both
+     moving at the same speed (their leading edges stay together), then a long rest. */
+  .flow__lasers {
     position: absolute;
-    left: 6.49%;
-    top: 21.42%;
-    width: 21.47%;
-    height: 66.83%;
+    left: 0;
+    top: 4.49%;
+    width: 43.06%;
+    height: 90.93%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .flow__laser {
+    fill: none;
+    stroke: var(--c);
+    stroke-linecap: round;
+    stroke-dasharray: var(--len) 3px;
+    stroke-dashoffset: var(--len);
+    opacity: 0;
+    animation: laser var(--dur) linear var(--delay) infinite paused;
+  }
+  .flow__laser--tail {
+    --len: 0.3px;
+    stroke-width: 1.4px;
+    --peak: 0.35;
+  }
+  .flow__laser--head {
+    --len: 0.04px;
+    stroke-width: 1.8px;
+    --peak: 0.85;
+  }
+  /* A wide faint stroke riding with the head is the glow (a drop-shadow filter on
+     ten animating paths would be re-rendered every frame). */
+  .flow__laser--glow {
+    --len: 0.05px;
+    stroke-width: 6px;
+    stroke-linecap: round;
+    --peak: 0.22;
+  }
+  :global(.flow.is-onscreen.is-flowing) .flow__laser {
+    animation-play-state: running;
+  }
+  @keyframes laser {
+    0% {
+      stroke-dashoffset: var(--len);
+      opacity: 0;
+    }
+    6% {
+      opacity: var(--peak);
+    }
+    46% {
+      opacity: var(--peak);
+    }
+    55%,
+    100% {
+      stroke-dashoffset: calc(var(--len) - 1.3px);
+      opacity: 0;
+    }
   }
   .flow__gate-band {
     position: absolute;
@@ -256,13 +339,21 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
   /* Scroll reveal: a feathered mask sweeps left to right while the art comes into focus.
      --rv runs 0 → 1 (set by GSAP); it defaults to 1, so without JS everything shows. */
   .flow__strands,
-  .flow__dots,
+  .flow__lasers,
   .flow__gate-band,
   .flow__lane {
     --edge: calc(var(--rv, 1) * 145% - 45%);
     -webkit-mask-image: linear-gradient(90deg, #000 var(--edge), transparent calc(var(--edge) + 45%));
     mask-image: linear-gradient(90deg, #000 var(--edge), transparent calc(var(--edge) + 45%));
     filter: blur(calc((1 - var(--rv, 1)) * 6px));
+  }
+  :global(.flow.is-built) :is(.flow__strands, .flow__lasers, .flow__gate-band, .flow__lane) {
+    -webkit-mask-image: none;
+    mask-image: none;
+    filter: none;
+  }
+  :global(.flow.is-built) [data-flow-gate] {
+    filter: none !important;
   }
   .flow__gate-band img {
     position: absolute;

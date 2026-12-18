@@ -75,23 +75,20 @@ const words = hero.title.split(' ');
   }
 
   if (hero && stage && canvas && root.classList.contains('has-3d') && supportsWebGL() && !prefersReducedMotion()) {
-    // If the scene is not up within 6s (slow device or network), keep the poster.
-    let gaveUp = false;
-    const timer = window.setTimeout(() => {
-      gaveUp = true;
-      fallback();
-    }, 6000);
+    // If the scene is not up within 6s (slow device or network), show the poster in the
+    // meantime, but keep loading: when the scene is ready it takes over again. It is never
+    // dropped for the poster once it is running, wherever the visitor has scrolled.
+    const timer = window.setTimeout(fallback, 6000);
 
     const start = () =>
       import('../../scripts/hero-scene')
         .then(({ mountHeroScene }) => {
-          if (gaveUp) return;
-          const scene = mountHeroScene(canvas, {
+          mountHeroScene(canvas, {
             frame: stage,
             coarse: window.matchMedia('(max-width: 80rem)').matches,
             onReady: () => {
-              if (gaveUp) return scene.dispose();
               clearTimeout(timer);
+              root.classList.add('has-3d');
               hero.classList.add('is-3d-live');
             },
           });
@@ -156,7 +153,7 @@ const words = hero.title.split(' ');
     bottom: 1.5rem; /* half the button height */
     z-index: -1;
     width: max(100vw, 56rem);
-    aspect-ratio: 2.4 / 1; /* tall enough for the arms to swing */
+    aspect-ratio: 1.75 / 1; /* tall enough for the wide arms to swing */
     translate: -50% 50%;
     pointer-events: none;
     /* Fallback without WebGL: the same spectrum as soft gradients. */
@@ -257,6 +254,11 @@ const words = hero.title.split(' ');
   }
   .hero:global(.is-3d-live) .hero__poster {
     opacity: 0;
+    /* Hidden once faded, so its blend layer stops costing anything. */
+    visibility: hidden;
+    transition:
+      opacity 0.8s var(--ease-out),
+      visibility 0s 0.8s;
   }
 
   /* --- Intro (pure CSS, so it starts with first paint) ------------------ */

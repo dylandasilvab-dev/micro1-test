@@ -4,7 +4,7 @@
  * Why it exists: the section says every datapoint passes four gates before it
  * ships. Here you watch it happen. Loose grey points converge from the left and
  * each gate does its own job to them:
- *   Draft (flow-gen)    the model generates: new points are born, raw data turns white.
+ *   Draft (flow-gen)    the model generates: new points are born, raw grey data turns white.
  *   Decide (expert)     the expert rejects some: they drop out of the stream and fade.
  *   Check (flow-qc)     QC inspects (a jitter) and sends findings back to the expert:
  *                       amber points loop back to Decide, then go through again.
@@ -54,7 +54,7 @@ const vertex = /* glsl */ `
     float r3 = fract(aSeed.z * 13.7 + aSeed.x * 3.11);
     float rejected = step(r1, 0.14);                     // the expert says no
     float looper = step(r3, 0.12) * (1.0 - rejected);    // QC finding: back to the expert
-    float born = step(0.64, r2);                         // generated at Draft
+    float born = step(0.75, r2);                         // generated at Draft
 
     // Where along the path (0 = left edge, 1 = end of the lane) this point is. Points that
     // loop back travel a longer path: Check -> Decide (the loop), then Decide -> Check again.
@@ -107,7 +107,8 @@ const vertex = /* glsl */ `
     // Colour: grey raw data, white once drafted, a hint of the lane at Check, full lane
     // colour after Sign off. Findings glow amber on their way back; rejects dim to grey.
     vec3 lane = mix(aColA, aColB, smoothstep(0.7, 1.0, x)) * 1.25;
-    vec3 col = mix(vec3(0.5), vec3(0.95), smoothstep(${G[0]} - 0.004, ${G[0]} + 0.006, x));
+    // Raw data is a cool light grey (clearly visible on the black), drafted data is white.
+    vec3 col = mix(vec3(0.74, 0.79, 0.88), vec3(0.97), smoothstep(${G[0]} - 0.004, ${G[0]} + 0.006, x));
     col = mix(col, mix(vec3(0.95), lane, 0.35), step(${G[2]}, x));
     col = mix(col, lane, smoothstep(${G[3]}, ${G[3]} + 0.02, x));
     col = mix(col, vec3(${FINDING}), lp >= 0.0 ? 1.0 : 0.0);
@@ -121,14 +122,14 @@ const vertex = /* glsl */ `
     float edge = smoothstep(0.0, 0.04, x) * (1.0 - smoothstep(0.93, 1.0, x));
     float focus = uFocus < 0.0 ? 1.0 : (abs(aLane - uFocus) < 0.5 || x < ${GATE_OUT.toFixed(4)} ? 1.0 : 0.22);
     // Draft: generated points appear at the gate; raw points are dimmer before it.
-    float spawn = born > 0.5 ? smoothstep(${G[0]}, ${G[0]} + 0.012, x) : mix(0.7, 1.0, step(${G[0]}, x));
+    float spawn = born > 0.5 ? smoothstep(${G[0]}, ${G[0]} + 0.012, x) : 1.0;
     vAlpha = alive * edge * focus * spawn * (1.0 - drop) * (0.75 + 0.25 * sin(uTime * 2.0 + aSeed.z * 30.0));
 
     // Stage space (0–1) to clip space; a little depth wobble for parallax.
     float z = (aSeed.w - 0.5) * 0.6;
     vec3 pos = vec3(x * 2.0 - 1.0, 1.0 - y * 2.0, z);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos * vec3(uAspect, 1.0, 1.0), 1.0);
-    float size = (3.5 + aSeed.w * 4.5) * (x > ${GATE_IN.toFixed(4)} && x < ${GATE_OUT.toFixed(4)} ? 0.85 : 1.0);
+    float size = (3.5 + aSeed.w * 4.5) * (x > ${GATE_IN.toFixed(4)} && x < ${GATE_OUT.toFixed(4)} ? 0.85 : (x < ${GATE_IN.toFixed(4)} ? 1.15 : 1.0));
     size *= 1.0 + g1 * 0.9 + g2 * 0.6 + g3 * 0.6 + g4 * 1.4 + (lp >= 0.0 ? 0.35 : 0.0);
     gl_PointSize = uPixel * size;
   }
@@ -155,7 +156,7 @@ export interface FlowScene {
 
 export function mountFlowScene(canvas: HTMLCanvasElement, opts: { count: number; reduced: boolean }): FlowScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: false });
-  const dpr = Math.min(window.devicePixelRatio, 1.75);
+  const dpr = Math.min(window.devicePixelRatio, 1.5); // 1.5 keeps the additive points crisp at a third less fill than 1.75
   renderer.setPixelRatio(dpr);
 
   const scene = new THREE.Scene();

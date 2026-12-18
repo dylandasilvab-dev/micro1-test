@@ -2,10 +2,11 @@
  * Hero light band: the spectral beam behind the calls to action.
  *
  * Why it exists: it is the brand's spectrum as live light rather than a flat
- * image. It is pinned behind the buttons and its arms swing up and down like a
- * ribbon in a current, with a fibrous texture that drifts and a white core that
- * splits into two braiding filaments, so it reads as light passing through and
- * pulls the eye to the calls to action. The cursor nudges the highlight.
+ * image. It is a fine thread behind the buttons that opens wide and tall to the
+ * edges, and its arms swing slowly up and down like a ribbon in a current. A
+ * fibrous, grainy texture drifts through it, and a quiet white core splits into
+ * two braiding filaments. It pulls the eye to the calls to action. The cursor
+ * nudges the highlight.
  *
  * Cost: one full-screen triangle and one fragment shader on raw WebGL (no
  * three.js), drawn at reduced resolution because the band is soft by nature.
@@ -31,6 +32,8 @@ uniform vec3 uSky;
 uniform vec3 uLavender;
 uniform vec3 uPeach;
 uniform vec3 uBlue;
+uniform vec3 uRose;
+uniform vec3 uAmber;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -50,67 +53,81 @@ float fbm(vec2 p) {
   return v;
 }
 
+// Spectrum across the band: blue -> sky -> lavender -> rose -> amber -> peach, with the
+// cool and warm halves given equal room.
+vec3 palette(float k) {
+  if (k < 0.16) return mix(uBlue, uSky, k / 0.16);
+  if (k < 0.36) return mix(uSky, uLavender, (k - 0.16) / 0.2);
+  if (k < 0.58) return mix(uLavender, uRose, (k - 0.36) / 0.22);
+  if (k < 0.8) return mix(uRose, uAmber, (k - 0.58) / 0.22);
+  return mix(uAmber, uPeach, (k - 0.8) / 0.2);
+}
+
 void main() {
-  float t = uTime;
+  // Slow, like a long exposure: every motion below runs at a fraction of the clock.
+  float t = uTime * 0.32;
   // x: -1 (left) .. 1 (right); y: -1 .. 1 with the buttons on y = 0.
   float x = vUv.x * 2.0 - 1.0;
   float y = (vUv.y * 2.0 - 1.0);
   float ax = abs(x);
+  // A smooth stand-in for sign(x): no seam where the two arms meet behind the buttons.
+  float sx = x / (ax + 0.12);
   // 0 behind the buttons, 1 at the edges: the band is pinned in the middle and free at the ends.
   float env = smoothstep(0.0, 1.0, ax);
 
-  // Centre line: the arms swing up and down like a ribbon in a current. Two travelling
-  // waves plus a slow see-saw, so the left and right arms never move in step.
-  float wave = 0.62 * sin(x * 2.3 - t * 0.85)
-             + 0.28 * sin(x * 4.7 + t * 0.63 + 1.3)
-             + 0.42 * sin(t * 0.42 + sign(x) * 1.7);
-  float c = -0.04 * x + (0.03 + 0.3 * env) * wave * 0.85;
+  // Centre line: the arms swing up and down like a ribbon in a slow current.
+  float wave = 0.62 * sin(x * 2.0 - t * 0.85)
+             + 0.3 * sin(x * 3.9 + t * 0.63 + 1.3)
+             + 0.42 * sin(t * 0.42 + sx * 1.7);
+  float c = -0.03 * x + (0.008 + 0.24 * env) * wave * 0.85;
 
-  // Pinched behind the buttons, flaring to the edges, with bulges that travel outward.
-  float w = mix(0.05, 0.48, pow(env, 1.1)) * (1.0 + 0.22 * sin(x * 3.1 - t * 0.7) + 0.1 * sin(t * 0.5));
+  // Thin behind the buttons, opening wide and tall toward the edges.
+  float w = mix(0.028, 0.78, pow(env, 1.35)) * (1.0 + 0.18 * sin(x * 2.6 - t * 0.7) + 0.08 * sin(t * 0.5));
   float dy = (y - c) / w;
 
   // Fibrous streaks running along the beam, drifting slowly outward.
-  float drift = t * 0.06 * sign(x);
+  float drift = t * 0.06 * sx;
   float fib = fbm(vec2(x * 2.2 - drift, dy * 5.5 + t * 0.05));
-  float fine = noise(vec2(x * 38.0 - t * 0.4 * sign(x), dy * 46.0));
+  float fine = noise(vec2(x * 38.0 - t * 0.4 * sx, dy * 46.0));
 
   // Soft body and a brighter inner sheet.
-  float body = exp(-dy * dy * 1.6);
+  float body = exp(-dy * dy * 1.5);
   float inner = exp(-dy * dy * 7.0);
 
-  // The white line: two filaments that braid around each other, thicken and thin as
-  // they travel, and merge into one behind the buttons.
+  // The white line: two filaments that braid as they travel and merge into one fine,
+  // quiet thread behind the buttons.
   float ph = x * 3.4 - t * 1.05;
-  float o1 = w * 0.3 * sin(ph) + 0.02 * sin(x * 9.0 + t * 1.6);
-  float o2 = -w * 0.3 * sin(ph + 0.9) + 0.016 * sin(x * 11.0 - t * 1.3);
-  float th = (0.005 + 0.024 * ax) * (0.45 + 1.1 * noise(vec2(x * 2.6 - t * 0.55, t * 0.2)));
+  float o1 = w * 0.3 * sin(ph) + 0.02 * env * sin(x * 9.0 + t * 1.6);
+  float o2 = -w * 0.3 * sin(ph + 0.9) + 0.016 * env * sin(x * 11.0 - t * 1.3);
+  float th = (0.0022 + 0.02 * env) * (0.55 + 0.9 * noise(vec2(x * 2.6 - t * 0.55, t * 0.2)));
   float pulse = 0.6 + 0.4 * sin(x * 6.0 - t * 2.1);
   float core1 = exp(-pow((y - c - o1) / th, 2.0)) * pulse;
   float core2 = exp(-pow((y - c - o2) / (th * 0.7), 2.0)) * smoothstep(0.08, 0.45, ax) * (1.4 - pulse);
-  float core = max(core1, core2 * 0.85);
+  float core = max(core1, core2 * 0.85) * mix(0.45, 0.8, env);
 
-  // Hue runs across the band and along it; it slides with time and the cursor.
-  float h = dy * 0.34 + x * 0.5 - 0.15 + 0.14 * sin(t * 0.21) + uPointer * 0.18 + (fib - 0.5) * 0.5;
-  vec3 col;
-  float k = fract(h * 0.5 + 0.5);
-  if (k < 0.25) col = mix(uBlue, uSky, k / 0.25);
-  else if (k < 0.5) col = mix(uSky, uLavender, (k - 0.25) / 0.25);
-  else if (k < 0.75) col = mix(uLavender, uPeach, (k - 0.5) / 0.25);
-  else col = mix(uPeach, uBlue, (k - 0.75) / 0.25);
+  // Hue runs left to right across the band (cool on the left, warm on the right) and
+  // varies through its thickness; it drifts with time and leans with the cursor.
+  float k = clamp(0.5 + x * 0.46 + dy * 0.17 + (fib - 0.5) * 0.4 + 0.07 * sin(t * 0.21 + x * 1.3) + uPointer * 0.08, 0.0, 1.0);
+  vec3 col = palette(k);
 
   // A highlight that travels along the beam (and leans towards the cursor).
   float sweepX = sin(t * 0.23) * 0.75 + uPointer * 0.25;
   float sweep = exp(-pow((x - sweepX) * 2.2, 2.0));
 
   float a = body * (0.5 + 0.6 * fib) * (0.84 + 0.16 * fine);
-  a = min(1.0, a * 0.95 + inner * 0.3 + sweep * inner * 0.3);
+  a = min(1.0, a * 0.95 + inner * 0.28 + sweep * inner * 0.25);
   // Whiter toward the core, saturated toward the edges of the band.
-  col = mix(col, vec3(1.0), inner * 0.25 + core * 0.92);
-  a = max(a, core * (0.6 + 0.4 * sweep));
+  col = mix(col, vec3(1.0), inner * 0.18 + core * 0.85);
+  a = max(a, core * (0.55 + 0.3 * sweep));
+
+  // Texture: fine grain and faint streaks along the band, like light through gauze.
+  float grain = hash(floor(gl_FragCoord.xy));
+  float streak = 0.5 + 0.5 * sin(dy * 64.0 + fib * 9.0);
+  a *= (0.8 + 0.4 * grain) * (0.88 + 0.12 * streak);
+  col *= 0.95 + 0.1 * grain;
 
   // Fade out at the far edges and open from the centre on load.
-  a *= smoothstep(1.0, 0.72, abs(y)) * smoothstep(uOpen * 1.15, uOpen * 1.15 - 0.35, ax);
+  a = clamp(a, 0.0, 1.0) * smoothstep(1.0, 0.6, abs(y)) * smoothstep(uOpen * 1.15, uOpen * 1.15 - 0.35, ax);
   gl_FragColor = vec4(col * a, a);
 }`;
 
@@ -161,9 +178,12 @@ export function mountHeroBeam(canvas: HTMLCanvasElement, opts: { still: boolean 
   gl.uniform3fv(u('uLavender'), hex(css.getPropertyValue('--c-lavender'), '#bcb0df'));
   gl.uniform3fv(u('uPeach'), hex(css.getPropertyValue('--c-peach'), '#e9ba97'));
   gl.uniform3fv(u('uBlue'), hex(css.getPropertyValue('--c-beam-blue'), '#3f9cf0'));
+  gl.uniform3fv(u('uRose'), hex(css.getPropertyValue('--c-beam-rose'), '#ee93c4'));
+  gl.uniform3fv(u('uAmber'), hex(css.getPropertyValue('--c-beam-amber'), '#f4a865'));
 
-  // The band is soft, so half resolution is plenty and keeps it cheap.
-  const scale = 0.5;
+  // The band is soft, so it renders below full resolution; wide screens get a little more
+  // so the grain texture stays fine.
+  const scale = window.matchMedia('(min-width: 64rem)').matches ? 0.75 : 0.5;
   function resize() {
     const w = Math.max(1, Math.round(canvas.clientWidth * scale));
     const h = Math.max(1, Math.round(canvas.clientHeight * scale));

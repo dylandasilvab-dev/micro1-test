@@ -7,7 +7,7 @@ import { contact } from '../content/home';
   (data-netlify) and stores submissions; the honeypot field filters bots.
   Every [data-contact-open] link opens it, so the main CTA never leaves the page.
 -->
-<dialog id="contact" class="contact" aria-labelledby="contact-title" data-contact>
+<dialog id="contact" class="contact" aria-labelledby="contact-title" data-contact data-lenis-prevent>
   <div class="contact__panel">
     <button class="contact__close" type="button" aria-label={contact.close} data-contact-close>
       <span aria-hidden="true">×</span>

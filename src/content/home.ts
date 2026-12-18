@@ -171,40 +171,6 @@ export const products: Product[] = [
  * illustrative and mirror the Figma frames; in production they would come from
  * a CMS entry per product.
  */
-/** A step of the short guided tour that plays the first time a dashboard is in full view. */
-export interface TourStep {
-  /** Matches a data-tour attribute inside the dashboard. */
-  target: string;
-  title: string;
-  text: string;
-}
-
-export const dashTour = {
-  next: 'Next',
-  done: 'Got it',
-  skip: 'Skip',
-  replay: 'Take the tour',
-  /** Read out with the step number, e.g. "Step 1 of 3". */
-  stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
-  steps: {
-    realm: [
-      { target: 'result', title: 'Every run is scored', text: 'Reward, duration and tool calls for each agent run, updated live.' },
-      { target: 'rubric', title: 'Graded by expert rubrics', text: 'Each criterion is written by a domain expert and marked pass or fail, with the reasoning.' },
-      { target: 'replay', title: 'Replay any run', text: 'Play the run back to see how the agent earned its score.' },
-    ],
-    cortex: [
-      { target: 'kpis', title: 'Pipeline health at a glance', text: 'Tasks, sign-off rate, time to sign-off and rework, against the last period.' },
-      { target: 'plot', title: 'Model vs. expert agreement', text: 'Each dot is a task. Inside the band, the model scores it the way the expert did.' },
-      { target: 'forms', title: 'Find where it drifts', text: 'Switch task types on and off to see where agreement drops.' },
-    ],
-    robotics: [
-      { target: 'camera', title: 'Label in 2D', text: 'Boxes and skeletons on every camera frame, at the clip’s frame rate.' },
-      { target: 'space', title: 'Check it in 3D', text: 'The same object as a LiDAR cuboid, so the 2D and 3D labels agree.' },
-      { target: 'layers', title: 'Toggle and scrub', text: 'Turn layers on and off, then step through the clip frame by frame.' },
-    ],
-  } satisfies Record<ProductId, TourStep[]>,
-};
-
 export const dashboards = {
   realm: {
     crumb: 'Realm · Environments · Run cc4522f6',
@@ -238,30 +204,64 @@ export const dashboards = {
       output: '↓ Completed',
     },
     criteria: [
-      { name: 'Values', score: '0.028', weight: '×0.5', contributes: '0.015', pass: 466, fail: 16482 },
-      { name: 'Response', score: '0.569', weight: '×0.4', contributes: '0.253', pass: 10, fail: 9 },
+      {
+        name: 'Values',
+        score: '0.028',
+        weight: '×0.5',
+        contributes: '0.015',
+        pass: 466,
+        fail: 16482,
+        rows: [
+          {
+            criterion: 'Year-one revenue in C14 matches the reference workbook within 0.5%.',
+            pass: true,
+            weight: 1,
+            reasoning: 'C14 holds 41.2M against 41.3M expected, inside the tolerance.',
+          },
+          {
+            criterion: 'Discount factors in row 22 apply the 10% rate to years one through ten.',
+            pass: false,
+            weight: 1,
+            reasoning: 'Row 22 hard-codes 0.9 for every year instead of 1/(1+10%)^t.',
+          },
+          {
+            criterion: 'The terminal cash flow in K30 includes the salvage value.',
+            pass: false,
+            weight: 1,
+            reasoning: 'K30 leaves out the 2.4M salvage value, so every cell downstream drifts.',
+          },
+        ],
+      },
+      {
+        name: 'Response',
+        score: '0.569',
+        weight: '×0.4',
+        contributes: '0.253',
+        pass: 10,
+        fail: 9,
+        rows: [
+          {
+            criterion: 'Calculates project NPV by discounting each annual cash flow from year one through year ten at 10%.',
+            pass: true,
+            weight: 4,
+            reasoning: 'States that NPV discounts the Year 1–10 cash flows at a 10.0% rate, matching the required 1/(1+10%)^t.',
+          },
+          {
+            criterion: 'Treats the year-zero equity outflow as undiscounted under the end-of-year convention.',
+            pass: false,
+            weight: 3,
+            reasoning: 'Says Year 0 is undiscounted but never explains it with the end-of-year convention.',
+          },
+          {
+            criterion: 'Reports the internal rate of return alongside NPV with the same cash-flow series.',
+            pass: true,
+            weight: 2,
+            reasoning: 'IRR is computed from the same ten-year series and reported next to NPV.',
+          },
+        ],
+      },
     ],
     labels: { score: 'score', contributes: 'contributes', pass: 'pass', fail: 'fail', verdict: 'Verdict', weight: 'Weight', reasoning: 'Reasoning' },
-    rows: [
-      {
-        criterion: 'Calculates project NPV by discounting each annual cash flow from year one through year ten at 10%.',
-        pass: true,
-        weight: 4,
-        reasoning: 'States that NPV discounts the Year 1–10 cash flows at a 10.0% rate, matching the required 1/(1+10%)^t.',
-      },
-      {
-        criterion: 'Treats the year-zero equity outflow as undiscounted under the end-of-year convention.',
-        pass: false,
-        weight: 3,
-        reasoning: 'Says Year 0 is undiscounted but never explains it with the end-of-year convention.',
-      },
-      {
-        criterion: 'Reports the internal rate of return alongside NPV with the same cash-flow series.',
-        pass: true,
-        weight: 2,
-        reasoning: 'IRR is computed from the same ten-year series and reported next to NPV.',
-      },
-    ],
   },
   cortex: {
     crumb: 'Cortex · Pipelines',

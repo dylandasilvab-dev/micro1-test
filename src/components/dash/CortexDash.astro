@@ -6,7 +6,6 @@
  * switch the date range to rerun it.
  */
 import { dashboards } from '../../content/home';
-import DashTour from './DashTour.astro';
 
 const d = dashboards.cortex;
 
@@ -62,7 +61,7 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
       </button>
     </div>
 
-    <div class="cortex__kpis" data-tour="kpis">
+    <div class="cortex__kpis">
       {
         d.kpis.map((k, i) => (
           <div class="dash-card cortex__kpi" data-dash-in style={`--k:${i + 1}`}>
@@ -91,7 +90,7 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
           <p class="cortex__h6">{d.agreement}</p>
           <span class="dash-label">{d.agreementNote}</span>
         </div>
-        <div class="cortex__forms" data-tour="forms" role="group" aria-label={d.agreementNote}>
+        <div class="cortex__forms" role="group" aria-label={d.agreementNote}>
           {
             d.forms.map((f, i) => (
               <button type="button" class="dash-chip cortex__form" aria-pressed="true" data-cortex-form={i} style={`--c:var(--c-form-${i + 1})`}>
@@ -101,7 +100,7 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
             ))
           }
         </div>
-        <div class="cortex__plot" data-cortex-plot data-tour="plot">
+        <div class="cortex__plot" data-cortex-plot>
           {ticks.map((t) => <span class="cortex__grid-x" style={`--t:${t}`} />)}
           {ticks.map((t) => <span class="cortex__grid-y" style={`--t:${t}`} />)}
           {ticks.map((t) => <span class="cortex__tick-x" style={`--t:${t}`}>{t.toFixed(2)}</span>)}
@@ -157,7 +156,6 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
       </div>
     </div>
   </div>
-  <DashTour id="cortex" />
 </div>
 
 <style>

@@ -1,6 +1,6 @@
 ---
 import { Image, Picture } from 'astro:assets';
-import { dashTour, products, productsIntro } from '../../content/home';
+import { products, productsIntro } from '../../content/home';
 import RealmDash from '../dash/RealmDash.astro';
 import CortexDash from '../dash/CortexDash.astro';
 import RoboticsDash from '../dash/RoboticsDash.astro';
@@ -66,14 +66,9 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
                         ))}
                       </h3>
                       <p class="pcard__summary" data-reveal style="--i:2">{p.summary}</p>
-                      <div class="pcard__actions" data-reveal style="--i:3">
-                        <a class="btn btn--dark btn--sm" href={p.cta.href}>
-                          {p.cta.label} <span class="arrow" aria-hidden="true">→</span>
-                        </a>
-                        <button type="button" class="pcard__tour" data-tour-open={p.id}>
-                          <span aria-hidden="true">✦</span> {dashTour.replay}
-                        </button>
-                      </div>
+                      <a class="btn btn--dark btn--sm pcard__cta" href={p.cta.href} data-reveal style="--i:3">
+                        {p.cta.label} <span class="arrow" aria-hidden="true">→</span>
+                      </a>
                     </div>
 
                     <div class="pcard__visual" data-pcard-visual>
@@ -120,15 +115,19 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
   /* Figma 37773:2150: white pill, 2px inset, 32px tabs. */
   .products__tabs ul {
     display: flex;
+    align-items: center;
     gap: 6px;
     padding: 2px;
     border: 1px solid var(--c-line);
     border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.9);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    background: rgb(255 255 255 / 0.95);
     box-shadow: 0 12px 32px -20px rgb(30 40 90 / 0.3);
     pointer-events: auto;
+  }
+  /* Flex items, so the inline tab sits on no text baseline: without this the
+     line box adds a few px under each tab and the pill's bottom inset grows. */
+  .products__tabs li {
+    display: flex;
   }
   .products__tab {
     position: relative;
@@ -153,7 +152,7 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
   }
   .products__tab.is-active {
     background: var(--c-ink);
-    color: #fff;
+    color: var(--c-white);
   }
   .products__tab :global(.products__tab-icon) {
     width: 20px;
@@ -207,14 +206,13 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
     height: 100%;
     object-fit: cover;
   }
-  /* Soft frosted wash behind the copy so it reads on any background. */
+  /* Soft light wash behind the copy so it reads on any background. A gradient,
+     not a masked backdrop blur, so the panel stays cheap to scale while scrolling. */
   .pcard__veil {
     position: absolute;
-    inset: 0 54% 0 0;
+    inset: 0 50% 0 0;
     z-index: -1;
-    -webkit-backdrop-filter: blur(3.6px);
-    backdrop-filter: blur(3.6px);
-    mask-image: linear-gradient(90deg, #000 45%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 30%, transparent) 35%, transparent);
   }
   /* Dims a card as the next one slides over it (driven by the scroll script). */
   .pcard__shade {
@@ -242,11 +240,9 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
     gap: 8px;
     padding: 6px 12px;
     border-radius: var(--radius-pill);
-    background: rgb(0 0 0 / 0.25);
-    color: rgb(255 255 255 / 0.8);
+    background: rgb(0 0 0 / 0.3);
+    color: rgb(255 255 255 / 0.85);
     line-height: normal;
-    -webkit-backdrop-filter: blur(28px);
-    backdrop-filter: blur(28px);
   }
   .pcard__eyebrow :global(.pcard__eyebrow-icon) {
     width: 18px;
@@ -265,35 +261,8 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
     max-width: 20.625rem;
     color: var(--c-ink-66);
   }
-  .pcard__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.1rem;
+  .pcard__cta {
     margin-top: 0.15rem;
-  }
-  /* Secondary action: replays the dashboard's guided tour. */
-  .pcard__tour {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.1rem;
-    border: 0;
-    background: none;
-    color: var(--c-ink);
-    font: inherit;
-    font-size: var(--fs-small);
-    font-weight: 500;
-    cursor: pointer;
-    background-image: linear-gradient(currentColor, currentColor);
-    background-position: 0 calc(100% - 0.35rem);
-    background-size: 0 1px;
-    background-repeat: no-repeat;
-    transition: background-size 0.35s var(--ease-out);
-  }
-  .pcard__tour:hover,
-  .pcard__tour:focus-visible {
-    background-size: 100% 1px;
   }
 
   /* The live dashboard: standalone glass cards on the landscape, larger than the

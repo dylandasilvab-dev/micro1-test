@@ -47,7 +47,9 @@ export async function initProductStack(root: HTMLElement) {
           start: 'top 80%',
           endTrigger: next ?? anchors[i],
           end: 'top top',
-          scrub: 0.4,
+          // Light catch-up only: Lenis already smooths the scroll on desktop, and a
+          // longer scrub on top of it makes the panels trail the page.
+          scrub: 0.2,
           invalidateOnRefresh: true,
         },
       });

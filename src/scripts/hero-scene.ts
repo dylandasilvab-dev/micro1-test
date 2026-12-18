@@ -346,7 +346,6 @@ export function mountHeroScene(
   let last = 0;
   let running = false;
   let raf = 0;
-  let readyFired = false;
 
   function frame(now: number) {
     elapsed += Math.min((now - (last || now)) / 1000, 0.1);
@@ -370,12 +369,14 @@ export function mountHeroScene(
 
     layoutDrifters(t);
     renderer.render(scene, camera);
-    if (!readyFired) {
-      readyFired = true;
-      opts.onReady();
-    }
     if (running) raf = requestAnimationFrame(frame);
   }
+
+  // First draw right away, on or off screen, so the scene is compiled and ready (and the
+  // poster can go) even if the visitor has already scrolled past the hero.
+  layoutDrifters(0);
+  renderer.render(scene, camera);
+  opts.onReady();
 
   const vis = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting && !running) {

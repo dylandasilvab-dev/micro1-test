@@ -2,10 +2,10 @@
 /**
  * Realm: an agent run being graded. Counters run up while the rubric is
  * checked line by line, then the run flips from Running to Succeeded.
- * Criteria rows expand and collapse; "Replay run" plays it again.
+ * Criteria switch like an accordion (one open at a time, so the card keeps
+ * its height); "Replay run" plays it again.
  */
 import { dashboards } from '../../content/home';
-import DashTour from './DashTour.astro';
 
 const d = dashboards.realm;
 const total = d.composition.reduce((a, c) => a + c.value, 0);
@@ -21,7 +21,7 @@ const secs = d.durationSeconds % 60;
         <p class="dash-title">{d.title}</p>
       </div>
       <div class="realm__head-actions">
-        <button type="button" class="dash-btn realm__replay" data-realm-replay data-tour="replay">↻ {d.replay}</button>
+        <button type="button" class="dash-btn realm__replay" data-realm-replay>↻ {d.replay}</button>
         <span class="dash-status" data-realm-status data-running={d.running} data-done={d.done}>{d.done}</span>
       </div>
       <dl class="realm__meta">
@@ -36,7 +36,7 @@ const secs = d.durationSeconds % 60;
       </dl>
     </div>
 
-    <div class="dash-card realm__result" data-dash-in style="--k:1" data-tour="result">
+    <div class="dash-card realm__result" data-dash-in style="--k:1">
       <div class="realm__row">
         <p class="realm__h">{d.result} · <span data-realm-pct>{(d.reward * 100).toFixed(1)}%</span></p>
         <span class="dash-label">{d.grading}</span>
@@ -89,7 +89,7 @@ const secs = d.durationSeconds % 60;
       </div>
     </div>
 
-    <div class="dash-card realm__criteria" data-dash-in style="--k:2" data-tour="rubric">
+    <div class="dash-card realm__criteria" data-dash-in style="--k:2">
       {
         d.criteria.map((c, i) => (
           <section class:list={['realm__crit', { 'is-open': i === d.criteria.length - 1 }]} data-realm-crit>
@@ -111,34 +111,31 @@ const secs = d.durationSeconds % 60;
                 <b data-realm-count={c.fail}>{c.fail.toLocaleString('en-US')}</b>&nbsp;{d.labels.fail}
               </span>
             </button>
-            {i === d.criteria.length - 1 && (
-              <div class="realm__table" role="table">
-                <div class="realm__tr realm__tr--head" role="row">
-                  <span role="columnheader" />
-                  <span role="columnheader" class="dash-label">{d.labels.verdict}</span>
-                  <span role="columnheader" class="dash-label">{d.labels.weight}</span>
-                  <span role="columnheader" class="dash-label">{d.labels.reasoning}</span>
-                </div>
-                {d.rows.map((r, n) => (
-                  <div class="realm__tr" role="row" data-realm-row style={`--n:${n}`}>
-                    <span role="cell">{r.criterion}</span>
-                    <span role="cell">
-                      <span class:list={['realm__verdict', r.pass ? 'is-pass' : 'is-fail']}>{r.pass ? 'PASS' : 'FAIL'}</span>
-                    </span>
-                    <span role="cell">{r.weight}</span>
-                    <span role="cell" class="realm__reason">
-                      {r.reasoning}
-                    </span>
-                  </div>
-                ))}
+            <div class="realm__table" role="table">
+              <div class="realm__tr realm__tr--head" role="row">
+                <span role="columnheader" />
+                <span role="columnheader" class="dash-label">{d.labels.verdict}</span>
+                <span role="columnheader" class="dash-label">{d.labels.weight}</span>
+                <span role="columnheader" class="dash-label">{d.labels.reasoning}</span>
               </div>
-            )}
+              {c.rows.map((r, n) => (
+                <div class="realm__tr" role="row" data-realm-row style={`--n:${n}`}>
+                  <span role="cell">{r.criterion}</span>
+                  <span role="cell">
+                    <span class:list={['realm__verdict', r.pass ? 'is-pass' : 'is-fail']}>{r.pass ? 'PASS' : 'FAIL'}</span>
+                  </span>
+                  <span role="cell">{r.weight}</span>
+                  <span role="cell" class="realm__reason">
+                    {r.reasoning}
+                  </span>
+                </div>
+              ))}
+            </div>
           </section>
         ))
       }
     </div>
   </div>
-  <DashTour id="realm" />
 </div>
 
 <style>
@@ -277,6 +274,7 @@ const secs = d.durationSeconds % 60;
 
   .realm__criteria {
     display: grid;
+    align-content: start;
     gap: 0.6em;
     padding: 0.6em;
   }
@@ -359,7 +357,8 @@ const secs = d.durationSeconds % 60;
     border-top: 0;
     background: rgb(255 255 255 / 0.6);
   }
-  .realm__tr:not(.realm__tr--head):hover {
+  .realm__tr:not(.realm__tr--head):hover,
+  .realm__tr:global(.is-hot) {
     background: rgb(255 255 255 / 0.7);
   }
   .realm__reason {

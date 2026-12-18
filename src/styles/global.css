@@ -25,6 +25,7 @@
   --c-realm: #38c6f4;
   --c-cortex: #9b7bff;
   --c-robotics: #ffc53d;
+  --c-orange: #f5843a; /* Robotics' deep hue, for accents on black */
   --c-white-line: rgb(255 255 255 / 0.18);
   --c-accent: #0330e8;
   --c-accent-soft: #6b85ff;
@@ -39,6 +40,8 @@
   --c-lavender: #bcb0df;
   --c-sky: #7bb6e5;
   --c-beam-blue: #3f9cf0; /* the hot blue at the beam's core */
+  --c-beam-rose: #ee93c4; /* warm half of the beam, so blue does not dominate */
+  --c-beam-amber: #f4a865;
   --spectrum: linear-gradient(90deg, var(--c-sky), var(--c-lavender), var(--c-peach));
 
   /* Product dashboards (Figma 37773:2966 / 2381 / 2677) */
@@ -53,7 +56,7 @@
   --c-dash-ok: #0e8a34;
   --c-dash-bad: #c4141d;
   --c-dash-warn: #c47a00;
-  --c-dash-glass: rgb(255 255 255 / 0.74);
+  --c-dash-glass: rgb(255 255 255 / 0.86);
   --c-form-1: #0a0b0e;
   --c-form-2: #3444da;
   --c-form-3: #8e8e93;
@@ -106,6 +109,21 @@ html {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Lenis smooth scrolling (src/scripts/smooth-scroll.ts; rules from lenis/dist/lenis.css). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 body {
