@@ -26,6 +26,8 @@ export interface Product {
   title: string[];
   summary: string;
   cta: Link;
+  /** What lands in this product, shown under its name on the flow diagram's lane pill. */
+  flowHint: string;
   /** Small 3D icon for the tab bar and the card's eyebrow pill. */
   tabIcon: ImageMetadata;
   background: ImageMetadata;
@@ -132,6 +134,7 @@ export const products: Product[] = [
     summary:
       'Production-grade environments, tasks and verifiers built with domain experts, so agents learn on the work they will actually do.',
     cta: { label: 'Explore Realm', href: `${M1}/realm` },
+    flowHint: 'RL environments',
     tabIcon: tabRealm,
     background: cardRealmBg,
     visualAlt:
@@ -144,6 +147,7 @@ export const products: Product[] = [
     summary:
       'Generate, evaluate and sign off training data at scale. Specialised models draft; vetted experts decide.',
     cta: { label: 'Explore Cortex', href: `${M1}/cortex` },
+    flowHint: 'Expert human data',
     tabIcon: tabCortex,
     background: cardCortexBg,
     visualAlt:
@@ -155,6 +159,7 @@ export const products: Product[] = [
     title: ['Physical-world data,', 'labelled in 2D and 3D.'],
     summary: 'One console for camera, LiDAR and cuboids, reviewed by people who know the task.',
     cta: { label: 'Explore Robotics', href: `${M1}/robotics` },
+    flowHint: 'Physical-world data',
     tabIcon: tabRobotics,
     background: cardRoboticsBg,
     visualAlt: 'Robotics clip review console: robot arm camera view beside a 3D LiDAR scene with labelled cuboids.',

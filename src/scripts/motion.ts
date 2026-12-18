@@ -86,7 +86,6 @@ function productTabs() {
     if (i === active) return;
     tabs[active].classList.remove('is-active');
     tabs[active].removeAttribute('aria-current');
-    tabs[active].style.removeProperty('--p');
     active = i;
     tabs[i].classList.add('is-active');
     tabs[i].setAttribute('aria-current', 'true');
@@ -101,9 +100,6 @@ function productTabs() {
       if (c.getBoundingClientRect().top < mid) idx = i;
     });
     setActive(idx);
-    const r = cards[idx].getBoundingClientRect();
-    const p = Math.min(Math.max((mid - r.top) / r.height, 0), 1);
-    tabs[idx].style.setProperty('--p', p.toFixed(3));
   };
   const onScroll = () => {
     if (!ticking) {

@@ -56,7 +56,16 @@ export interface HeroScene {
   dispose(): void;
 }
 
-export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolean; onReady: () => void }): HeroScene {
+/**
+ * `frame` is the stage the mountain is composed for. The canvas itself covers
+ * the whole hero, so when the range scatters on scroll the cubes can fly past
+ * the stage's edges instead of being cut off by them (camera.setViewOffset keeps
+ * the mountain framed on the stage).
+ */
+export function mountHeroScene(
+  canvas: HTMLCanvasElement,
+  opts: { frame: HTMLElement; coarse: boolean; onReady: () => void },
+): HeroScene {
   const rand = prng(11);
   const step = opts.coarse ? 2 : 1; // phones: half the grid resolution
 
@@ -106,7 +115,8 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
 
   // --- Renderer, camera, light ------------------------------------------------
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.coarse, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  // The canvas is hero-sized, so it gets a slightly lower pixel-ratio cap than the 1.75 default.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -166,8 +176,8 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
           // Scroll dispersal: higher cubes let go first, drift up and out, and shrink.
           float sp = clamp(uScatter * 1.8 - aScatter.w, 0.0, 1.0);
           float se = sp * sp * (3.0 - 2.0 * sp);
-          transformed *= 1.0 - se * 0.55;
-          transformed += aScatter.xyz * se * 46.0
+          transformed *= 1.0 - se * 0.7;
+          transformed += aScatter.xyz * se * 64.0
             + vec3(sin(uTime * 0.7 + aScatter.w * 9.0), cos(uTime * 0.5 + aScatter.w * 7.0), 0.0) * se * 1.6;
         #endif
         #ifdef USE_INSTANCING
@@ -224,9 +234,10 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     const x = voxels[i * 3];
     const y = voxels[i * 3 + 1];
     const a = rand() * Math.PI * 2;
-    scatter[i * 4] = x / SPAN * 0.9 + Math.cos(a) * 0.45;
-    scatter[i * 4 + 1] = 0.35 + rand() * 0.9;
-    scatter[i * 4 + 2] = Math.sin(a) * 0.45 + 0.25;
+    // Out to the sides, up, and toward the viewer, so the cloud spreads across the whole screen.
+    scatter[i * 4] = (x / SPAN) * 1.6 + Math.cos(a) * 0.6;
+    scatter[i * 4 + 1] = 0.3 + rand() * 1.3;
+    scatter[i * 4 + 2] = Math.sin(a) * 0.5 + 0.55 + rand() * 0.6;
     scatter[i * 4 + 3] = (1 - Math.min(1, y / 54)) * 0.65 + rand() * 0.25;
   }
   mountainGeo.setAttribute('aDelay', new THREE.InstancedBufferAttribute(delays, 1));
@@ -292,10 +303,14 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    if (!w || !h) return;
+    const c = canvas.getBoundingClientRect();
+    const f = opts.frame.getBoundingClientRect();
+    if (!w || !h || !f.width || !f.height) return;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    // Fit the range's width to the canvas: closer on wide screens.
+    // The camera is composed for the stage; the canvas is a larger window around it.
+    camera.aspect = f.width / f.height;
+    camera.setViewOffset(f.width, f.height, c.left - f.left, c.top - f.top, w, h);
+    // Fit the range's width to the stage: closer on wide screens.
     const halfW = SPAN * 0.44;
     const fovX = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
     const dist = halfW / Math.tan(fovX / 2);
@@ -305,6 +320,7 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
   }
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
+  ro.observe(opts.frame);
   resize();
 
   // --- Pointer ----------------------------------------------------------------
@@ -317,7 +333,8 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     const r = canvas.getBoundingClientRect();
     pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
     pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-    pointer.inside = e.clientY > r.top - 40 && e.clientY < r.bottom && e.pointerType === 'mouse';
+    const f = opts.frame.getBoundingClientRect();
+    pointer.inside = e.clientY > f.top - 40 && e.clientY < f.bottom && e.pointerType === 'mouse';
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     if (ray.ray.intersectPlane(ground, hit)) uniforms.uPointer.value.set(hit.x, hit.z);
@@ -342,8 +359,8 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     uniforms.uScan.value = -SPAN * 0.7 + cycle * SPAN * 1.4;
     uniforms.uLift.value += ((pointer.inside ? 2.4 : 0) - uniforms.uLift.value) * 0.08;
     // 0 until the stage is fully in view, 1 once it has mostly scrolled past.
-    const top = canvas.getBoundingClientRect().top;
-    const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - top) / (canvas.clientHeight * 1.05)));
+    const f = opts.frame.getBoundingClientRect();
+    const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
     uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * 0.12;
 
     pointer.x += (pointer.tx - pointer.x) * 0.05;

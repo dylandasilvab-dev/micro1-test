@@ -2,9 +2,10 @@
  * Hero light band: the spectral beam behind the calls to action.
  *
  * Why it exists: it is the brand's spectrum as live light rather than a flat
- * image. It is pinched behind the buttons and flares out to the edges, with a
- * fibrous texture that drifts and a highlight that travels along it, so it
- * reads as light passing through. The cursor nudges the highlight.
+ * image. It is pinned behind the buttons and its arms swing up and down like a
+ * ribbon in a current, with a fibrous texture that drifts and a white core that
+ * splits into two braiding filaments, so it reads as light passing through and
+ * pulls the eye to the calls to action. The cursor nudges the highlight.
  *
  * Cost: one full-screen triangle and one fragment shader on raw WebGL (no
  * three.js), drawn at reduced resolution because the band is soft by nature.
@@ -55,11 +56,18 @@ void main() {
   float x = vUv.x * 2.0 - 1.0;
   float y = (vUv.y * 2.0 - 1.0);
   float ax = abs(x);
+  // 0 behind the buttons, 1 at the edges: the band is pinned in the middle and free at the ends.
+  float env = smoothstep(0.0, 1.0, ax);
 
-  // Centre line: a slight tilt and a slow sway, like the design.
-  float c = -0.05 * x + 0.035 * sin(x * 1.6 + t * 0.32) + 0.015 * sin(x * 4.1 - t * 0.5);
-  // Pinched behind the buttons, flaring towards the edges.
-  float w = mix(0.045, 0.62, pow(smoothstep(0.0, 1.05, ax), 1.15)) * (1.0 + 0.08 * sin(t * 0.4 + x * 2.0));
+  // Centre line: the arms swing up and down like a ribbon in a current. Two travelling
+  // waves plus a slow see-saw, so the left and right arms never move in step.
+  float wave = 0.62 * sin(x * 2.3 - t * 0.85)
+             + 0.28 * sin(x * 4.7 + t * 0.63 + 1.3)
+             + 0.42 * sin(t * 0.42 + sign(x) * 1.7);
+  float c = -0.04 * x + (0.03 + 0.3 * env) * wave * 0.85;
+
+  // Pinched behind the buttons, flaring to the edges, with bulges that travel outward.
+  float w = mix(0.05, 0.48, pow(env, 1.1)) * (1.0 + 0.22 * sin(x * 3.1 - t * 0.7) + 0.1 * sin(t * 0.5));
   float dy = (y - c) / w;
 
   // Fibrous streaks running along the beam, drifting slowly outward.
@@ -67,10 +75,20 @@ void main() {
   float fib = fbm(vec2(x * 2.2 - drift, dy * 5.5 + t * 0.05));
   float fine = noise(vec2(x * 38.0 - t * 0.4 * sign(x), dy * 46.0));
 
-  // Soft body, a brighter inner sheet and a thin hot core.
+  // Soft body and a brighter inner sheet.
   float body = exp(-dy * dy * 1.6);
   float inner = exp(-dy * dy * 7.0);
-  float core = exp(-pow((y - c) / (0.006 + 0.03 * ax), 2.0));
+
+  // The white line: two filaments that braid around each other, thicken and thin as
+  // they travel, and merge into one behind the buttons.
+  float ph = x * 3.4 - t * 1.05;
+  float o1 = w * 0.3 * sin(ph) + 0.02 * sin(x * 9.0 + t * 1.6);
+  float o2 = -w * 0.3 * sin(ph + 0.9) + 0.016 * sin(x * 11.0 - t * 1.3);
+  float th = (0.005 + 0.024 * ax) * (0.45 + 1.1 * noise(vec2(x * 2.6 - t * 0.55, t * 0.2)));
+  float pulse = 0.6 + 0.4 * sin(x * 6.0 - t * 2.1);
+  float core1 = exp(-pow((y - c - o1) / th, 2.0)) * pulse;
+  float core2 = exp(-pow((y - c - o2) / (th * 0.7), 2.0)) * smoothstep(0.08, 0.45, ax) * (1.4 - pulse);
+  float core = max(core1, core2 * 0.85);
 
   // Hue runs across the band and along it; it slides with time and the cursor.
   float h = dy * 0.34 + x * 0.5 - 0.15 + 0.14 * sin(t * 0.21) + uPointer * 0.18 + (fib - 0.5) * 0.5;
@@ -88,11 +106,11 @@ void main() {
   float a = body * (0.5 + 0.6 * fib) * (0.84 + 0.16 * fine);
   a = min(1.0, a * 0.95 + inner * 0.3 + sweep * inner * 0.3);
   // Whiter toward the core, saturated toward the edges of the band.
-  col = mix(col, vec3(1.0), inner * 0.3 + core * 0.9);
-  a = max(a, core * (0.55 + 0.45 * sweep));
+  col = mix(col, vec3(1.0), inner * 0.25 + core * 0.92);
+  a = max(a, core * (0.6 + 0.4 * sweep));
 
   // Fade out at the far edges and open from the centre on load.
-  a *= smoothstep(1.0, 0.55, abs(y)) * smoothstep(uOpen * 1.15, uOpen * 1.15 - 0.35, ax);
+  a *= smoothstep(1.0, 0.72, abs(y)) * smoothstep(uOpen * 1.15, uOpen * 1.15 - 0.35, ax);
   gl_FragColor = vec4(col * a, a);
 }`;
 

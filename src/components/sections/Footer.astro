@@ -2,6 +2,7 @@
 import { Picture } from 'astro:assets';
 import { footer, cta, site } from '../../content/home';
 import landscape from '../../assets/images/footer-landscape.avif';
+import FooterWordmark from './FooterWordmark.astro';
 ---
 
 <footer class="footer" aria-labelledby="footer-title" data-footer>
@@ -60,50 +61,10 @@ import landscape from '../../assets/images/footer-landscape.avif';
     </div>
   </div>
 
-  <div class="footer__wordmark" aria-hidden="true" data-footer-wordmark>
-    <img src="/svg/wordmark-outline.svg" alt="" width="1122" height="330" loading="lazy" />
-    <!-- Hover lens: magnifies the letters under the cursor and fills them with the spectrum. -->
-    <div class="footer__lens">
-      <img src="/svg/wordmark-outline.svg" alt="" width="1122" height="330" loading="lazy" />
-      <div class="footer__lens-fill"></div>
-    </div>
+  <div class="footer__wordmark" aria-hidden="true">
+    <FooterWordmark />
   </div>
 </footer>
-
-<script>
-  import { prefersReducedMotion } from '../../scripts/lazy';
-
-  // Fisheye lens over the outline wordmark: follows a mouse, eases toward it.
-  const mark = document.querySelector<HTMLElement>('[data-footer-wordmark]');
-  if (mark && window.matchMedia('(pointer: fine)').matches && !prefersReducedMotion()) {
-    let x = 0;
-    let y = 0;
-    let tx = 0;
-    let ty = 0;
-    let raf = 0;
-    const loop = () => {
-      x += (tx - x) * 0.18;
-      y += (ty - y) * 0.18;
-      mark.style.setProperty('--mx', `${x.toFixed(1)}px`);
-      mark.style.setProperty('--my', `${y.toFixed(1)}px`);
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(loop) : 0;
-    };
-    mark.addEventListener('pointerenter', (e) => {
-      const r = mark.getBoundingClientRect();
-      x = tx = e.clientX - r.left;
-      y = ty = e.clientY - r.top;
-      loop();
-      mark.classList.add('is-lens');
-    });
-    mark.addEventListener('pointermove', (e) => {
-      const r = mark.getBoundingClientRect();
-      tx = e.clientX - r.left;
-      ty = e.clientY - r.top;
-      if (!raf) raf = requestAnimationFrame(loop);
-    });
-    mark.addEventListener('pointerleave', () => mark.classList.remove('is-lens'));
-  }
-</script>
 
 <style>
   .footer {
@@ -232,13 +193,53 @@ import landscape from '../../assets/images/footer-landscape.avif';
     flex-direction: column;
     gap: 0.6rem;
   }
+  /* Hover: every link brightens to white and draws a hairline underline from the left. */
   .footer a {
     text-decoration: none;
-    transition: color 0.2s;
+    transition:
+      color 0.25s var(--ease-out),
+      opacity 0.25s var(--ease-out),
+      transform 0.35s var(--ease-out),
+      background-size 0.4s var(--ease-out);
+  }
+  .footer__col a,
+  .footer__bottom a {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  }
+  .footer__col a {
+    color: var(--c-white-80);
   }
   .footer__col a:hover,
-  .footer__bottom a:hover {
-    color: var(--c-white-62);
+  .footer__col a:focus-visible,
+  .footer__bottom a:hover,
+  .footer__bottom a:focus-visible {
+    color: var(--c-white);
+    background-size: 100% 1px;
+  }
+  /* Social links point off-site: a small arrow that lifts on hover. */
+  .footer__social a::after {
+    content: '↗';
+    display: inline-block;
+    margin-left: 0.35em;
+    opacity: 0.5;
+    transition:
+      transform 0.3s var(--ease-out),
+      opacity 0.3s var(--ease-out);
+  }
+  .footer__social a:hover::after,
+  .footer__social a:focus-visible::after {
+    opacity: 1;
+    transform: translate(2px, -2px);
+  }
+  .footer__brand a {
+    display: inline-block;
+    align-self: flex-start;
+    opacity: 0.88;
+  }
+  .footer__brand a:hover,
+  .footer__brand a:focus-visible {
+    opacity: 1;
+    transform: translateY(-2px);
   }
 
   .footer__bottom {
@@ -262,6 +263,7 @@ import landscape from '../../assets/images/footer-landscape.avif';
   .footer__bottom a {
     display: inline-block;
     padding-block: 0.4rem;
+    background-position: 0 calc(100% - 0.3rem);
   }
 
   /* Outline wordmark, cut off by the bottom edge. */
@@ -271,53 +273,6 @@ import landscape from '../../assets/images/footer-landscape.avif';
     aspect-ratio: 1122 / 248;
     overflow: hidden;
   }
-  .footer__wordmark {
-    position: relative;
-    --r: clamp(4.5rem, 9vw, 8rem);
-  }
-  .footer__wordmark img {
-    width: 100%;
-    height: auto;
-  }
-  /* The lens: a soft-edged circle that magnifies 1.24× around the cursor and
-     covers the letters beneath it with a spectral fill clipped to the glyphs. */
-  .footer__lens {
-    position: absolute;
-    inset: 0;
-    background: var(--c-dark);
-    transform: scale(1.24);
-    transform-origin: var(--mx, 50%) var(--my, 50%);
-    -webkit-mask: radial-gradient(circle var(--r) at var(--mx, 50%) var(--my, 50%), #000 62%, transparent 100%);
-    mask: radial-gradient(circle var(--r) at var(--mx, 50%) var(--my, 50%), #000 62%, transparent 100%);
-    opacity: 0;
-    transition:
-      opacity 0.45s var(--ease-out),
-      transform 0.6s var(--ease-out);
-    pointer-events: none;
-  }
-  .footer__wordmark:global(.is-lens) .footer__lens {
-    opacity: 1;
-  }
-  .footer__wordmark:not(:global(.is-lens)) .footer__lens {
-    transform: scale(1);
-  }
-  .footer__lens-fill {
-    position: absolute;
-    inset: 0 0 auto;
-    aspect-ratio: 1122 / 330;
-    background: radial-gradient(
-      circle calc(var(--r) * 0.95) at var(--mx, 50%) var(--my, 50%),
-      var(--c-white) 0%,
-      var(--c-peach) 22%,
-      var(--c-lavender) 48%,
-      var(--c-sky) 72%,
-      transparent 100%
-    );
-    -webkit-mask: url('/svg/wordmark-fill.svg') 0 0 / 100% 100% no-repeat;
-    mask: url('/svg/wordmark-fill.svg') 0 0 / 100% 100% no-repeat;
-    opacity: 0.92;
-  }
-
   @media (max-width: 63.99rem) {
     .footer__grid {
       grid-template-columns: repeat(2, 1fr);

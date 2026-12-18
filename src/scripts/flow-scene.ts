@@ -2,10 +2,15 @@
  * Flow 3D: datapoints streaming through micro1's four gates.
  *
  * Why it exists: the section says every datapoint passes four gates before it
- * ships. Here you watch it happen. Loose white points converge from the left,
- * squeeze through Draft → Decide → Check → Sign off, pick up their product's
- * colour at the Check gate and fan out into the Realm, Cortex and Robotics
- * lanes. Hovering a product pill brings its lane forward.
+ * ships. Here you watch it happen. Loose grey points converge from the left and
+ * each gate does its own job to them:
+ *   Draft (flow-gen)    the model generates: new points are born, raw data turns white.
+ *   Decide (expert)     the expert rejects some: they drop out of the stream and fade.
+ *   Check (flow-qc)     QC inspects (a jitter) and sends findings back to the expert:
+ *                       amber points loop back to Decide, then go through again.
+ *   Sign off (reviewer) a flash, and the point takes its product's colour.
+ * Then they fan out into the Realm, Cortex and Robotics lanes. Hovering a
+ * product pill brings its lane forward.
  *
  * Every point's position is computed in the vertex shader from its seed, the
  * clock and the scroll progress, so the CPU does no per-particle work.
@@ -20,9 +25,12 @@ const LANES: { id: Lane; y: number; a: string; b: string }[] = [
   { id: 'robotics', y: 0.8, a: '#ffc53d', b: '#f06a2a' },
 ];
 
-/** Stage x positions (0–1) of the gate band, from the Figma frame. */
+/** Stage x positions (0–1) of the gate band and the four gates, from the Figma frame. */
 const GATE_IN = 0.4306;
 const GATE_OUT = 0.5972;
+const G = [0.4306, 0.4859, 0.5411, 0.5949].map((g) => g.toFixed(4));
+/** Amber for findings sent back to the expert (the Robotics hue, which reads on black). */
+const FINDING = '1.0, 0.77, 0.24';
 
 const vertex = /* glsl */ `
   uniform float uTime;
@@ -41,10 +49,29 @@ const vertex = /* glsl */ `
   float ease(float t) { return t * t * (3.0 - 2.0 * t); }
 
   void main() {
-    // Where along the path (0 = left edge, 1 = end of the lane) this point is.
+    float r1 = fract(aSeed.w * 7.13 + aSeed.z * 2.37);
+    float r2 = fract(aSeed.x * 5.31 + aSeed.w * 1.73);
+    float r3 = fract(aSeed.z * 13.7 + aSeed.x * 3.11);
+    float rejected = step(r1, 0.14);                     // the expert says no
+    float looper = step(r3, 0.12) * (1.0 - rejected);    // QC finding: back to the expert
+    float born = step(0.64, r2);                         // generated at Draft
+
+    // Where along the path (0 = left edge, 1 = end of the lane) this point is. Points that
+    // loop back travel a longer path: Check -> Decide (the loop), then Decide -> Check again.
+    const float LOOP = 0.07;
+    const float BACK = ${G[2]} - ${G[1]};
     float t = fract(aSeed.z + uTime * aSeed.y * 0.035);
-    // Denser toward the gates and lanes, where the story is.
-    float x = pow(t, 0.8);
+    float u = pow(t, 0.8) * (1.0 + looper * (LOOP + BACK));
+    float x = u;
+    float lp = -1.0;
+    if (looper > 0.5 && u > ${G[2]}) {
+      if (u < ${G[2]} + LOOP) {
+        lp = (u - ${G[2]}) / LOOP;
+        x = mix(${G[2]}, ${G[1]}, ease(lp));
+      } else {
+        x = u - LOOP - BACK;
+      }
+    }
 
     float laneY = aLane < 0.5 ? uLaneY.x : (aLane < 1.5 ? uLaneY.y : uLaneY.z);
     float band = 0.5 + (aSeed.w - 0.5) * 0.1;
@@ -62,22 +89,48 @@ const vertex = /* glsl */ `
       y = mix(band, laneY + (aSeed.w - 0.5) * 0.12, k);
     }
 
-    // Colour: white data until the Check gate, then the lane's hue.
-    float tint = smoothstep(0.53, 0.6, x);
-    vColor = mix(vec3(0.95), mix(aColA, aColB, smoothstep(0.7, 1.0, x)) * 1.25, tint);
+    // A short pulse as a point crosses each gate.
+    float g1 = exp(-pow((x - ${G[0]}) / 0.005, 2.0));
+    float g2 = exp(-pow((x - ${G[1]}) / 0.005, 2.0));
+    float g3 = exp(-pow((x - ${G[2]}) / 0.005, 2.0));
+    float g4 = exp(-pow((x - ${G[3]}) / 0.006, 2.0));
+
+    // Decide: rejected points fall out of the stream and fade.
+    float drop = rejected * clamp((x - ${G[1]}) / 0.07, 0.0, 1.0);
+    y += drop * drop * 0.3;
+    // Check: inspection jitter between Check and Sign off.
+    float inspect = step(${G[2]}, x) * step(x, ${G[3]});
+    y += inspect * sin(uTime * 38.0 + aSeed.z * 90.0) * 0.004;
+    // The loop itself arcs above the band, back to the expert.
+    if (lp >= 0.0) y = band - sin(lp * 3.14159) * 0.11;
+
+    // Colour: grey raw data, white once drafted, a hint of the lane at Check, full lane
+    // colour after Sign off. Findings glow amber on their way back; rejects dim to grey.
+    vec3 lane = mix(aColA, aColB, smoothstep(0.7, 1.0, x)) * 1.25;
+    vec3 col = mix(vec3(0.5), vec3(0.95), smoothstep(${G[0]} - 0.004, ${G[0]} + 0.006, x));
+    col = mix(col, mix(vec3(0.95), lane, 0.35), step(${G[2]}, x));
+    col = mix(col, lane, smoothstep(${G[3]}, ${G[3]} + 0.02, x));
+    col = mix(col, vec3(${FINDING}), lp >= 0.0 ? 1.0 : 0.0);
+    col = mix(col, vec3(0.42), drop);
+    col += vec3(1.0) * (g1 * 0.5 + g2 * 0.35 + g3 * 0.35 + g4 * 0.9);
+    vColor = col;
 
     // Scroll reveal: points only exist up to the reveal front.
     float front = uReveal * 1.1;
     float alive = 1.0 - smoothstep(front - 0.06, front, x);
     float edge = smoothstep(0.0, 0.04, x) * (1.0 - smoothstep(0.93, 1.0, x));
     float focus = uFocus < 0.0 ? 1.0 : (abs(aLane - uFocus) < 0.5 || x < ${GATE_OUT.toFixed(4)} ? 1.0 : 0.22);
-    vAlpha = alive * edge * focus * (0.75 + 0.25 * sin(uTime * 2.0 + aSeed.z * 30.0));
+    // Draft: generated points appear at the gate; raw points are dimmer before it.
+    float spawn = born > 0.5 ? smoothstep(${G[0]}, ${G[0]} + 0.012, x) : mix(0.7, 1.0, step(${G[0]}, x));
+    vAlpha = alive * edge * focus * spawn * (1.0 - drop) * (0.75 + 0.25 * sin(uTime * 2.0 + aSeed.z * 30.0));
 
     // Stage space (0–1) to clip space; a little depth wobble for parallax.
     float z = (aSeed.w - 0.5) * 0.6;
     vec3 pos = vec3(x * 2.0 - 1.0, 1.0 - y * 2.0, z);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos * vec3(uAspect, 1.0, 1.0), 1.0);
-    gl_PointSize = uPixel * (3.5 + aSeed.w * 4.5) * (x > ${GATE_IN.toFixed(4)} && x < ${GATE_OUT.toFixed(4)} ? 0.85 : 1.0);
+    float size = (3.5 + aSeed.w * 4.5) * (x > ${GATE_IN.toFixed(4)} && x < ${GATE_OUT.toFixed(4)} ? 0.85 : 1.0);
+    size *= 1.0 + g1 * 0.9 + g2 * 0.6 + g3 * 0.6 + g4 * 1.4 + (lp >= 0.0 ? 0.35 : 0.0);
+    gl_PointSize = uPixel * size;
   }
 `;
 

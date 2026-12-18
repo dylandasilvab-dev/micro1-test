@@ -7,8 +7,6 @@ const words = hero.title.split(' ');
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
-  <div class="hero__grid" aria-hidden="true"></div>
-
   <pre class="hero__log hero__log--left mono" aria-hidden="true" data-typelog>{hero.logLeft.join('\n')}</pre>
   <pre class="hero__log hero__log--right mono" aria-hidden="true" data-typelog>{hero.logRight.join('\n')}</pre>
 
@@ -50,8 +48,9 @@ const words = hero.title.split(' ');
         loading="eager"
       />
     </div>
-    <canvas class="hero__canvas" aria-hidden="true" data-hero-canvas></canvas>
   </div>
+  <!-- Covers the whole hero, not just the stage, so the range can scatter across the screen on scroll. -->
+  <canvas class="hero__canvas" aria-hidden="true" data-hero-canvas></canvas>
 </section>
 
 <script>
@@ -60,8 +59,9 @@ const words = hero.title.split(' ');
   // The poster is the LCP image and the fallback. Three.js only loads once the
   // page is idle, and only with WebGL and without a reduced-motion preference.
   const root = document.documentElement;
-  const stage = document.querySelector<HTMLElement>('[data-hero-stage]');
-  const canvas = stage?.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const stage = hero?.querySelector<HTMLElement>('[data-hero-stage]');
+  const canvas = hero?.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
   const fallback = () => root.classList.remove('has-3d');
 
   // The light band runs everywhere WebGL does, phones included: it is one cheap shader.
@@ -74,7 +74,7 @@ const words = hero.title.split(' ');
       .catch(() => {});
   }
 
-  if (stage && canvas && root.classList.contains('has-3d') && supportsWebGL() && !prefersReducedMotion()) {
+  if (hero && stage && canvas && root.classList.contains('has-3d') && supportsWebGL() && !prefersReducedMotion()) {
     // If the scene is not up within 6s (slow device or network), keep the poster.
     let gaveUp = false;
     const timer = window.setTimeout(() => {
@@ -87,11 +87,12 @@ const words = hero.title.split(' ');
         .then(({ mountHeroScene }) => {
           if (gaveUp) return;
           const scene = mountHeroScene(canvas, {
+            frame: stage,
             coarse: window.matchMedia('(max-width: 80rem)').matches,
             onReady: () => {
               if (gaveUp) return scene.dispose();
               clearTimeout(timer);
-              stage.classList.add('is-live');
+              hero.classList.add('is-3d-live');
             },
           });
         })
@@ -118,18 +119,6 @@ const words = hero.title.split(' ');
     padding-bottom: clamp(1.5rem, 3vw, 2.75rem);
   }
 
-  /* Fine white hairline grid over the light background. */
-  .hero__grid {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.9) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.9) 1px, transparent 1px);
-    background-size: 80px 80px;
-    background-position: center top;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
-  }
 
   .hero__log {
     position: absolute;
@@ -167,7 +156,7 @@ const words = hero.title.split(' ');
     bottom: 1.5rem; /* half the button height */
     z-index: -1;
     width: max(100vw, 56rem);
-    aspect-ratio: 3 / 1;
+    aspect-ratio: 2.4 / 1; /* tall enough for the arms to swing */
     translate: -50% 50%;
     pointer-events: none;
     /* Fallback without WebGL: the same spectrum as soft gradients. */
@@ -237,6 +226,12 @@ const words = hero.title.split(' ');
     width: 100%;
     height: 100%;
   }
+  .hero__canvas {
+    z-index: 0;
+    pointer-events: none;
+    /* Scattered cubes fade out before the hero's bottom edge instead of being cut by it. */
+    mask-image: linear-gradient(to top, transparent, #000 7rem);
+  }
   .hero__poster {
     mix-blend-mode: darken;
     transition: opacity 0.8s var(--ease-out);
@@ -257,10 +252,10 @@ const words = hero.title.split(' ');
     opacity: 0;
     animation: none;
   }
-  .hero__stage:global(.is-live) .hero__canvas {
+  .hero:global(.is-3d-live) .hero__canvas {
     opacity: 1;
   }
-  .hero__stage:global(.is-live) .hero__poster {
+  .hero:global(.is-3d-live) .hero__poster {
     opacity: 0;
   }
 

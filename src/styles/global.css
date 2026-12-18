@@ -20,6 +20,11 @@
   --c-white: #fff;
   --c-white-60: rgb(255 255 255 / 0.6);
   --c-white-62: rgb(255 255 255 / 0.62);
+  --c-white-80: rgb(255 255 255 / 0.8);
+  /* Product hues, bright end (read on dark backgrounds). */
+  --c-realm: #38c6f4;
+  --c-cortex: #9b7bff;
+  --c-robotics: #ffc53d;
   --c-white-line: rgb(255 255 255 / 0.18);
   --c-accent: #0330e8;
   --c-accent-soft: #6b85ff;
@@ -184,7 +189,7 @@ h3 {
 .section-head h2 span {
   display: block;
 }
-.section-head p {
+.section-head p:not(.eyebrow) {
   max-width: 35rem;
   font-size: var(--fs-lead);
   color: var(--c-ink-62);
