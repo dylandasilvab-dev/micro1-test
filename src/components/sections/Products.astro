@@ -1,6 +1,12 @@
 ---
 import { Image, Picture } from 'astro:assets';
 import { products, productsIntro } from '../../content/home';
+import RealmDash from '../dash/RealmDash.astro';
+import CortexDash from '../dash/CortexDash.astro';
+import RoboticsDash from '../dash/RoboticsDash.astro';
+import '../../styles/dash.css';
+
+const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash };
 ---
 
 <section id="products" class="products" aria-labelledby="products-title" data-products>
@@ -18,13 +24,7 @@ import { products, productsIntro } from '../../content/home';
           products.map((p, i) => (
             <li>
               <a href={`#product-${p.id}`} class:list={['products__tab', { 'is-active': i === 0 }]} aria-current={i === 0 ? 'true' : undefined} data-product-tab={p.id}>
-                <span class="products__tab-ring" aria-hidden="true">
-                  {p.tabIcon ? (
-                    <img src={p.tabIcon} alt="" width="16" height="16" class="products__tab-icon" />
-                  ) : (
-                    <Image src={p.icon} alt="" width={40} class="products__tab-icon products__tab-icon--png" />
-                  )}
-                </span>
+                <Image src={p.tabIcon} alt="" width={40} class="products__tab-icon" />
                 {p.name}
               </a>
             </li>
@@ -44,7 +44,7 @@ import { products, productsIntro } from '../../content/home';
 
             <div class="pcard__body">
               <p class="pcard__eyebrow" data-reveal>
-                <Image src={p.icon} alt="" width={40} class="pcard__eyebrow-icon" />
+                <Image src={p.tabIcon} alt="" width={40} class="pcard__eyebrow-icon" />
                 <span class="mono">{p.name}</span>
               </p>
               <h3 id={`product-${p.id}-title`} class="pcard__title" data-reveal style="--i:1">
@@ -58,16 +58,15 @@ import { products, productsIntro } from '../../content/home';
               </a>
             </div>
 
-            <figure class="pcard__visual" data-product-visual data-reveal="settle" style="--i:2">
-              <Picture
-                src={p.visual}
-                alt={p.visualAlt}
-                formats={['avif', 'webp']}
-                widths={[600, 900, 1400]}
-                sizes="(max-width: 64rem) 92vw, 777px"
-                loading="lazy"
-              />
-            </figure>
+            {(() => {
+              const Dash = dashFor[p.id];
+              return (
+                <div class="pcard__visual">
+                  <p class="visually-hidden">{p.visualAlt}</p>
+                  <Dash />
+                </div>
+              );
+            })()}
           </article>
         ))
       }
@@ -90,69 +89,59 @@ import { products, productsIntro } from '../../content/home';
     margin-top: clamp(2.5rem, 4.5vw, 4rem);
     pointer-events: none;
   }
+  /* Figma 37773:2150: white pill, 2px inset, 32px tabs. */
   .products__tabs ul {
     display: flex;
-    gap: 0.25rem;
-    padding: 6px;
+    gap: 6px;
+    padding: 2px;
     border: 1px solid var(--c-line);
     border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.86);
+    background: rgb(255 255 255 / 0.9);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-    box-shadow: 0 12px 32px -20px rgb(30 40 90 / 0.35);
+    box-shadow: 0 12px 32px -20px rgb(30 40 90 / 0.3);
     pointer-events: auto;
   }
   .products__tab {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.5rem;
-    padding: 0.625rem 1.125rem;
+    gap: 10px;
+    height: 2rem;
+    padding: 0 12px;
     border-radius: var(--radius-pill);
     font-size: var(--fs-btn);
     font-weight: 500;
     line-height: 1;
-    color: var(--c-ink-62);
+    color: var(--c-ink);
     text-decoration: none;
+    overflow: hidden;
     transition:
       background-color 0.35s var(--ease-out),
       color 0.35s var(--ease-out);
   }
-  .products__tab:hover {
-    color: var(--c-ink);
+  .products__tab:not(.is-active):hover {
+    background: var(--c-chip);
   }
   .products__tab.is-active {
     background: var(--c-ink);
     color: #fff;
   }
-  /* Ring around the icon fills as you read through that product's card. */
-  .products__tab-ring {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    margin-left: -4px;
-  }
-  .products__tab.is-active .products__tab-ring::before {
+  /* Reading progress through the active product: a hairline along the pill's base. */
+  .products__tab.is-active::after {
     content: '';
     position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(#fff calc(var(--p, 0) * 1turn), rgb(255 255 255 / 0.22) 0);
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+    inset: auto 14px 3px;
+    height: 1px;
+    border-radius: 1px;
+    background: rgb(255 255 255 / 0.55);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
   }
-  .products__tab-icon {
-    width: 16px;
-    height: 16px;
-    image-rendering: pixelated;
-  }
-  .products__tab-icon--png {
-    width: 14px;
-    height: 16px;
+  .products__tab :global(.products__tab-icon) {
+    width: 20px;
+    height: 20px;
     object-fit: contain;
-    image-rendering: auto;
   }
 
   /* Cards */
@@ -168,7 +157,7 @@ import { products, productsIntro } from '../../content/home';
     display: grid;
     grid-template-columns: minmax(0, 24.5rem) minmax(0, 1fr);
     align-items: start;
-    gap: clamp(2rem, 6vw, 7.6rem);
+    gap: clamp(2rem, 4.5vw, 4.25rem);
     min-height: min(47.5rem, 58vw);
     padding: clamp(1.5rem, 4.2vw, 3.45rem);
     border: 1px solid var(--c-line);
@@ -179,6 +168,10 @@ import { products, productsIntro } from '../../content/home';
     position: absolute;
     inset: 0;
     z-index: -2;
+  }
+  .pcard__bg :global(picture) {
+    display: block;
+    height: 100%;
   }
   .pcard__bg :global(img) {
     width: 100%;
@@ -201,20 +194,23 @@ import { products, productsIntro } from '../../content/home';
     align-items: flex-start;
     gap: 1.2rem;
   }
+  /* Figma 37773:2919 */
   .pcard__eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+    gap: 8px;
+    padding: 6px 12px;
     border-radius: var(--radius-pill);
-    background: rgb(10 11 14 / 0.5);
-    color: #fff;
+    background: rgb(0 0 0 / 0.25);
+    color: rgb(255 255 255 / 0.8);
+    line-height: normal;
     -webkit-backdrop-filter: blur(28px);
     backdrop-filter: blur(28px);
   }
   .pcard__eyebrow :global(.pcard__eyebrow-icon) {
-    width: 22px;
-    height: auto;
+    width: 18px;
+    height: 20px;
+    object-fit: contain;
   }
   .pcard__title {
     font-size: var(--fs-card);
@@ -232,21 +228,14 @@ import { products, productsIntro } from '../../content/home';
     margin-top: 0.15rem;
   }
 
+  /* The live dashboard: standalone glass cards on the landscape, larger than the
+     Figma frame. */
   .pcard__visual {
-    margin: 0;
-    justify-self: end;
-    width: min(100%, 48.5rem);
-    border-radius: 13.5px;
-    overflow: hidden;
-    box-shadow:
-      0 0 0 0.6px rgb(0 0 0 / 0.06),
-      0 1.2px 2.5px rgb(0 0 0 / 0.03),
-      0 37px 74px -37px rgb(30 40 90 / 0.35);
-    transform-origin: 30% 0;
-  }
-  .pcard__visual :global(img) {
-    width: 100%;
-    height: auto;
+    position: relative;
+    z-index: 1;
+    /* Wider than its column: into the gutter on the left, to 1.25rem off the card's edge. */
+    margin-left: clamp(-3rem, -3vw, -1rem);
+    margin-right: calc(1.25rem - clamp(1.5rem, 4.2vw, 3.45rem));
   }
 
   /* Tablet and phone: copy above, dashboard below and bleeding off the edge. */
@@ -260,18 +249,17 @@ import { products, productsIntro } from '../../content/home';
       inset: 0;
       mask-image: none;
     }
+    /* Below the copy, kept at a legible size and running off the right edge. */
     .pcard__visual {
-      justify-self: start;
-      width: 118%;
-      max-width: none;
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
+      width: max(40rem, 112%);
+      margin: 0 0 clamp(1.5rem, 4vw, 3rem);
     }
   }
 
   @media (max-width: 30rem) {
     .products__tab {
-      padding-inline: 0.8rem;
+      gap: 7px;
+      padding-inline: 10px;
       font-size: var(--fs-small);
     }
   }

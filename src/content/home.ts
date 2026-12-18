@@ -5,15 +5,13 @@
  */
 import type { ImageMetadata } from 'astro';
 
-import iconRealm from '../assets/images/icon-realm.png';
-import iconCortex from '../assets/images/icon-cortex.png';
-import iconRobotics from '../assets/images/icon-robotics.png';
-import cardRealmBg from '../assets/images/card-realm-bg.png';
-import cardCortexBg from '../assets/images/card-cortex-bg.png';
-import cardRoboticsBg from '../assets/images/card-robotics-bg.png';
-import dashRealm from '../assets/images/dash-realm.png';
-import dashCortex from '../assets/images/dash-cortex.png';
-import dashRobotics from '../assets/images/dash-robotics.png';
+import tabRealm from '../assets/images/tab-realm.png';
+import tabCortex from '../assets/images/tab-cortex.png';
+import tabRobotics from '../assets/images/tab-robotics.png';
+import cardRealmBg from '../assets/images/card-realm-bg.avif';
+import cardCortexBg from '../assets/images/card-cortex-bg.avif';
+import cardRoboticsBg from '../assets/images/card-robotics-bg.avif';
+import robotCamera from '../assets/images/robot-camera.avif';
 
 export interface Link {
   label: string;
@@ -28,11 +26,10 @@ export interface Product {
   title: string[];
   summary: string;
   cta: Link;
-  icon: ImageMetadata;
-  /** Pixel icon used in the tab bar (SVG in /public/svg). Falls back to `icon`. */
-  tabIcon?: string;
+  /** Small 3D icon for the tab bar and the card's eyebrow pill. */
+  tabIcon: ImageMetadata;
   background: ImageMetadata;
-  visual: ImageMetadata;
+  /** Screen-reader summary of the live product dashboard beside the copy. */
   visualAlt: string;
 }
 
@@ -135,9 +132,8 @@ export const products: Product[] = [
     summary:
       'Production-grade environments, tasks and verifiers built with domain experts, so agents learn on the work they will actually do.',
     cta: { label: 'Explore Realm', href: `${M1}/realm` },
-    icon: iconRealm,
+    tabIcon: tabRealm,
     background: cardRealmBg,
-    visual: dashRealm,
     visualAlt:
       'Realm run details: reward 26.8%, 9 minute 28 second run, 38 calls, with rubric criteria graded pass and fail.',
   },
@@ -148,10 +144,8 @@ export const products: Product[] = [
     summary:
       'Generate, evaluate and sign off training data at scale. Specialised models draft; vetted experts decide.',
     cta: { label: 'Explore Cortex', href: `${M1}/cortex` },
-    icon: iconCortex,
-    tabIcon: '/svg/tab-cortex.svg',
+    tabIcon: tabCortex,
     background: cardCortexBg,
-    visual: dashCortex,
     visualAlt:
       'Cortex pipeline dashboard: 220 tasks, 80% signed off, 2.3 day average time to sign-off, 10% rework rate.',
   },
@@ -161,13 +155,134 @@ export const products: Product[] = [
     title: ['Physical-world data,', 'labelled in 2D and 3D.'],
     summary: 'One console for camera, LiDAR and cuboids, reviewed by people who know the task.',
     cta: { label: 'Explore Robotics', href: `${M1}/robotics` },
-    icon: iconRobotics,
-    tabIcon: '/svg/tab-robotics.svg',
+    tabIcon: tabRobotics,
     background: cardRoboticsBg,
-    visual: dashRobotics,
     visualAlt: 'Robotics clip review console: robot arm camera view beside a 3D LiDAR scene with labelled cuboids.',
   },
 ];
+
+/**
+ * Copy and sample data for the three live product dashboards. The numbers are
+ * illustrative and mirror the Figma frames; in production they would come from
+ * a CMS entry per product.
+ */
+export const dashboards = {
+  realm: {
+    crumb: 'Realm · Environments · Run cc4522f6',
+    title: 'Run details',
+    running: 'Running',
+    done: 'Succeeded',
+    replay: 'Replay run',
+    meta: [
+      { label: 'Reward', value: '26.8%' },
+      { label: 'Agent', value: 'opencode' },
+      { label: 'Model', value: 'google/gemini-3.1-pro-preview' },
+      { label: 'Modal', value: 'GPT-Astra' },
+      { label: 'Environment', value: 'Realm Work Docs' },
+      { label: 'Task version', value: '6' },
+    ],
+    result: 'Result',
+    grading: 'Weighted grading',
+    stats: { reward: 'Reward', duration: 'Duration', calls: 'Total calls', status: 'Status', composition: 'Reward composition' },
+    reward: 0.268,
+    durationSeconds: 568,
+    calls: 38,
+    composition: [
+      { label: 'Values', value: 0.015 },
+      { label: 'Response', value: 0.253 },
+    ],
+    file: {
+      type: 'XLSX',
+      name: 'mining v5.0-template_Completed.xlsx',
+      detail: 'Input: Mining v5.0-template.xlsx · values 466/16948 pass, 16482 fail',
+      input: '↓ Input',
+      output: '↓ Completed',
+    },
+    criteria: [
+      { name: 'Values', score: '0.028', weight: '×0.5', contributes: '0.015', pass: 466, fail: 16482 },
+      { name: 'Response', score: '0.569', weight: '×0.4', contributes: '0.253', pass: 10, fail: 9 },
+    ],
+    labels: { score: 'score', contributes: 'contributes', pass: 'pass', fail: 'fail', verdict: 'Verdict', weight: 'Weight', reasoning: 'Reasoning' },
+    rows: [
+      {
+        criterion: 'Calculates project NPV by discounting each annual cash flow from year one through year ten at 10%.',
+        pass: true,
+        weight: 4,
+        reasoning: 'States that NPV discounts the Year 1–10 cash flows at a 10.0% rate, matching the required 1/(1+10%)^t.',
+      },
+      {
+        criterion: 'Treats the year-zero equity outflow as undiscounted under the end-of-year convention.',
+        pass: false,
+        weight: 3,
+        reasoning: 'Says Year 0 is undiscounted but never explains it with the end-of-year convention.',
+      },
+      {
+        criterion: 'Reports the internal rate of return alongside NPV with the same cash-flow series.',
+        pass: true,
+        weight: 2,
+        reasoning: 'IRR is computed from the same ten-year series and reported next to NPV.',
+      },
+    ],
+  },
+  cortex: {
+    crumb: 'Cortex · Pipelines',
+    title: 'Pipeline moon',
+    ranges: ['Last 7 days', 'Last 30 days', 'Last 90 days'],
+    kpis: [
+      { label: 'Total tasks', value: 220, decimals: 0, suffix: '', delta: '▲ +24 vs prev 30d', good: true },
+      { label: 'Signed-off rate', value: 80, decimals: 1, suffix: '%', delta: '▲ +5% vs prev 30d', good: true },
+      { label: 'Avg time to sign-off', value: 2.3, decimals: 1, suffix: 'd', delta: '▲ +4h vs prev 30d', good: false },
+      { label: 'Rework rate', value: 10, decimals: 0, suffix: '%', delta: '▼ −1% vs prev 30d', good: true },
+    ],
+    section: 'Model / agent performance',
+    hint: 'Hover points · toggle forms',
+    agreement: 'Score agreement',
+    agreementNote: 'Programmatic vs LLM judge',
+    forms: ['1040 form', '8863 form', '8962 form', '5329 form', 'W2 form'],
+    axisX: 'Programmatic score →',
+    axisY: '↑ LLM judge',
+    within: 'Within ±0.15 of diagonal',
+    points: 'Points',
+    complexity: 'Task complexity',
+    complexityNote: 'Messages per run',
+    buckets: [
+      { label: '≤ 20', count: 2, share: 1 },
+      { label: '21–40', count: 66, share: 37 },
+      { label: '41–60', count: 94, share: 53 },
+      { label: '61+', count: 17, share: 9 },
+    ],
+    complexityFoot: 'Distribution of conversation length across completed runs in the selected window.',
+    tooltip: { programmatic: 'Programmatic', judge: 'Judge' },
+  },
+  robotics: {
+    crumb: 'Stage 2 · cross-modality review',
+    title: 'Clip review console',
+    tabs: ['Review', '2D label', '3D label'],
+    play: 'Play',
+    pause: 'Pause',
+    flag: '⚑ Needs work',
+    camera: { label: 'Camera', value: 'Front center' },
+    fps: { label: 'FPS', value: '8' },
+    prev: 'Prev',
+    next: 'Next',
+    frame: 'Frame',
+    frames: 32,
+    toggles: ['2D overlay', '3D cuboid', 'LiDAR projection', '2D cuboids'],
+    cameraView: { title: '2D camera view', meta: 'front_center · frame', annotations: '1 annotation', zoom: '100%' },
+    cameraAlt: 'A white robot arm reaching for a small block on a table, seen from the front camera.',
+    space: { title: '3D vector space', meta: 'front_center · frame', cleared: '3D cleared', reset: 'Reset view' },
+    views: ['BEV', 'Front', 'Side', '3D'],
+    grasp: { tag: 'Grasp · 00:04.2', label: 'Gripper closes on object' },
+    target: 'Target',
+    lidar: ['LiDAR loaded · 1 cuboid shown', '1,902 points inside visible cuboid highlighted', 'Alignment: yaw=raw · z=center · cached'],
+    legend: ['LiDAR points', 'Inside cuboid', 'Cuboid · track ID'],
+    pairing: { title: 'Track pairing · shared 2D + 3D', item: 'NEW_3D_BOX_001 | Obstacles, Object ×2' },
+    only2d: { title: '2D only', item: 'No 2D-only IDs' },
+    only3d: { title: '3D only', item: 'No 3D-only IDs' },
+  },
+};
+
+export { robotCamera };
 
 export const research = {
   eyebrow: 'Research',

@@ -65,7 +65,7 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
             data-flow-pill={p.id}
           >
             <a class="flow__pill" href={`#product-${p.id}`}>
-              <Image src={p.icon} alt="" width={50} class="flow__pill-icon" />
+              <Image src={p.tabIcon} alt="" width={44} class="flow__pill-icon" />
               <span class="mono">{p.name}</span>
             </a>
           </li>
@@ -132,12 +132,17 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
             onUpdate: (st) => scene?.setReveal(Math.min(1, st.progress * 1.15)),
           },
         });
-        // Strands draw in left to right, then the gate band, the gates, the lanes and the pills.
-        tl.fromTo(q('[data-flow-strands], [data-flow-dots]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4 })
-          .fromTo(q('[data-flow-band]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.18 }, 0.34)
+        // Strands draw in left to right behind a soft, blurred leading edge (see .flow__art > * below),
+        // then the gate band, the gates, the lanes and the pills.
+        const soft = (from: number) => ({ '--rv': from });
+        tl.fromTo(q('[data-flow-strands], [data-flow-dots]'), soft(0), { ...soft(1), duration: 0.42 })
+          .fromTo(q('[data-flow-band]'), soft(0), { ...soft(1), duration: 0.2 }, 0.32)
           .fromTo(q('[data-flow-gate]'), { autoAlpha: 0, y: 14, filter: 'blur(4px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', stagger: 0.05, duration: 0.12 }, 0.36)
-          .fromTo(q('[data-flow-lane]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', stagger: 0.04, duration: 0.3 }, 0.52)
-          .fromTo(q('[data-flow-pill]'), { autoAlpha: 0, xPercent: -30, scale: 0.9 }, { autoAlpha: 1, xPercent: 0, scale: 1, stagger: 0.05, duration: 0.16 }, 0.74);
+          .fromTo(q('[data-flow-lane]'), soft(0), { ...soft(1), stagger: 0.04, duration: 0.32 }, 0.5)
+          // Fade the glass pill itself, never an ancestor: opacity on a parent would stop its
+          // backdrop blur from rendering until the fade ends. The wrapper only moves.
+          .fromTo(q('[data-flow-pill]'), { xPercent: -30, scale: 0.9 }, { xPercent: 0, scale: 1, stagger: 0.05, duration: 0.16 }, 0.74)
+          .fromTo(q('.flow__pill'), { autoAlpha: 0 }, { autoAlpha: 1, stagger: 0.05, duration: 0.12 }, 0.74);
 
         // Gates pulse in sequence once the diagram is built, like data passing through.
         ScrollTrigger.create({
@@ -238,6 +243,17 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     width: 16.66%;
     height: 13.93%;
   }
+  /* Scroll reveal: a feathered mask sweeps left to right while the art comes into focus.
+     --rv runs 0 → 1 (set by GSAP); it defaults to 1, so without JS everything shows. */
+  .flow__strands,
+  .flow__dots,
+  .flow__gate-band,
+  .flow__lane {
+    --edge: calc(var(--rv, 1) * 145% - 45%);
+    -webkit-mask-image: linear-gradient(90deg, #000 var(--edge), transparent calc(var(--edge) + 45%));
+    mask-image: linear-gradient(90deg, #000 var(--edge), transparent calc(var(--edge) + 45%));
+    filter: blur(calc((1 - var(--rv, 1)) * 6px));
+  }
   .flow__gate-band img {
     position: absolute;
     inset: -0.81% 0;
@@ -332,7 +348,7 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     padding: 7.5px 15px;
     border: 1px solid rgb(255 255 255 / 0.18);
     border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.08);
+    background: linear-gradient(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.2)), rgb(255 255 255 / 0.08);
     -webkit-backdrop-filter: blur(15px);
     backdrop-filter: blur(15px);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
@@ -346,13 +362,17 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     background: rgb(255 255 255 / 0.16);
     transform: scale(1.05);
   }
+  /* Figma 37791:39 */
   .flow__pill .mono {
-    font-size: 0.8125rem;
+    font-size: 0.8203rem; /* 13.125px */
+    line-height: normal;
     letter-spacing: 0.04em;
+    color: rgb(255 255 255 / 0.92);
   }
   .flow__pill :global(.flow__pill-icon) {
-    width: 25px;
-    height: auto;
+    width: 21px;
+    height: 25px;
+    object-fit: contain;
   }
 
   .flow__foot {

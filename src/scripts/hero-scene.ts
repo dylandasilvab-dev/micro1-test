@@ -7,6 +7,9 @@
  * way the beam crosses the summit, and the cubes under the cursor lift, so the
  * data reads as live rather than a render.
  *
+ * Scroll away and the range comes apart again: the summit goes first, the cubes
+ * lift and scatter like data released downstream, which hands over to the flow.
+ *
  * Cost: one InstancedMesh for the mountain shell (only voxels that can be
  * seen), one for the drifting cubes. The scan and the cursor lift run in the
  * vertex/fragment shader, so the CPU only animates the few hundred loose cubes.
@@ -110,8 +113,9 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
   const camera = new THREE.PerspectiveCamera(22, 2.18, 10, 2000);
   const target = new THREE.Vector3(0, 19, 0);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x50535c, 2.0));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.9);
+  // Low fill and a strong key light, so shaded faces fall away to near-black like the design.
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x14151a, 1.15));
+  const sun = new THREE.DirectionalLight(0xffffff, 3.6);
   sun.position.set(-90, 160, 25);
   scene.add(sun);
 
@@ -122,6 +126,7 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     uPointer: { value: new THREE.Vector2(9999, 9999) },
     uLift: { value: 0 },
     uBuild: { value: 0 },
+    uScatter: { value: 0 },
     uSky: { value: new THREE.Color(token('--c-sky') || '#7bb6e5') },
     uLavender: { value: new THREE.Color(token('--c-lavender') || '#bcb0df') },
     uPeach: { value: new THREE.Color(token('--c-peach') || '#e9ba97') },
@@ -140,10 +145,13 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
         uniform float uLift;
         varying vec3 vWorld;
         varying float vUp;
+        uniform float uTime;
         #ifdef USE_BUILD
           attribute float aDelay;
           attribute vec3 aFrom;
+          attribute vec4 aScatter;
           uniform float uBuild;
+          uniform float uScatter;
         #endif`,
       )
       .replace(
@@ -155,6 +163,12 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
           float be = 1.0 - pow(1.0 - bp, 3.0);
           transformed *= min(1.0, bp * 5.0) * mix(0.35, 1.0, be);
           transformed += aFrom * (1.0 - be);
+          // Scroll dispersal: higher cubes let go first, drift up and out, and shrink.
+          float sp = clamp(uScatter * 1.8 - aScatter.w, 0.0, 1.0);
+          float se = sp * sp * (3.0 - 2.0 * sp);
+          transformed *= 1.0 - se * 0.55;
+          transformed += aScatter.xyz * se * 46.0
+            + vec3(sin(uTime * 0.7 + aScatter.w * 9.0), cos(uTime * 0.5 + aScatter.w * 7.0), 0.0) * se * 1.6;
         #endif
         #ifdef USE_INSTANCING
           vec3 base = instanceMatrix[3].xyz;
@@ -181,8 +195,8 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
       )
       .replace(
         '#include <opaque_fragment>',
-        `// Darker toward the ground, like the design's render.
-        outgoingLight *= mix(0.7, 1.12, smoothstep(0.0, 50.0, vWorld.y));
+        `// Darker toward the ground and in the valleys, like the design's render.
+        outgoingLight *= mix(0.42, 1.1, smoothstep(0.0, 46.0, vWorld.y));
         // A spectral glint sweeping diagonally across the cube tops.
         float d = (vWorld.x + vWorld.y * 0.6 - uScan) / 7.0;
         float band = exp(-d * d) * smoothstep(0.4, 1.0, vUp);
@@ -204,7 +218,19 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     from[i * 3 + 1] = 4 + rand() * 34;
     from[i * 3 + 2] = (rand() - 0.5) * 30;
   }
+  // Scatter direction (xyz) and release threshold (w): summit first, foothills last.
+  const scatter = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const x = voxels[i * 3];
+    const y = voxels[i * 3 + 1];
+    const a = rand() * Math.PI * 2;
+    scatter[i * 4] = x / SPAN * 0.9 + Math.cos(a) * 0.45;
+    scatter[i * 4 + 1] = 0.35 + rand() * 0.9;
+    scatter[i * 4 + 2] = Math.sin(a) * 0.45 + 0.25;
+    scatter[i * 4 + 3] = (1 - Math.min(1, y / 54)) * 0.65 + rand() * 0.25;
+  }
   mountainGeo.setAttribute('aDelay', new THREE.InstancedBufferAttribute(delays, 1));
+  mountainGeo.setAttribute('aScatter', new THREE.InstancedBufferAttribute(scatter, 4));
   mountainGeo.setAttribute('aFrom', new THREE.InstancedBufferAttribute(from, 3));
   const mountain = new THREE.InstancedMesh(mountainGeo, material, count);
   const m = new THREE.Matrix4();
@@ -218,7 +244,9 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     s.setScalar(cube * (0.92 + rand() * 0.12));
     m.compose(p, q, s);
     mountain.setMatrixAt(i, m);
-    const v = 0.86 + rand() * 0.22;
+    // Mostly mid greys, with a scattering of near-black cubes for the design's contrast.
+    const r = rand();
+    const v = r < 0.16 ? 0.12 + rand() * 0.14 : r < 0.34 ? 0.38 + rand() * 0.18 : 0.72 + rand() * 0.34;
     mountain.setColorAt(i, tint.setRGB(v, v, v));
   }
   mountain.instanceMatrix.needsUpdate = true;
@@ -237,7 +265,7 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     spin: (rand() - 0.5) * 0.6,
   }));
   drift.forEach((_, i) => {
-    const v = 0.8 + rand() * 0.2;
+    const v = rand() < 0.25 ? 0.15 + rand() * 0.2 : 0.6 + rand() * 0.35;
     drifters.setColorAt(i, tint.setRGB(v, v, v));
   });
   scene.add(drifters);
@@ -253,7 +281,7 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
       const fade = Math.min(1, k * 6) * (1 - Math.pow(k, 4));
       p.set(x, d.y + Math.sin(t * 0.8 + d.phase) * 0.6, d.z);
       q.setFromEuler(euler.set(t * d.spin, t * d.spin * 0.7 + d.phase, 0));
-      s.setScalar(d.size * fade);
+      s.setScalar(d.size * fade * (1 - uniforms.uScatter.value));
       m.compose(p, q, s);
       drifters.setMatrixAt(i, m);
     }
@@ -313,6 +341,10 @@ export function mountHeroScene(canvas: HTMLCanvasElement, opts: { coarse: boolea
     const cycle = (t % 7) / 7;
     uniforms.uScan.value = -SPAN * 0.7 + cycle * SPAN * 1.4;
     uniforms.uLift.value += ((pointer.inside ? 2.4 : 0) - uniforms.uLift.value) * 0.08;
+    // 0 until the stage is fully in view, 1 once it has mostly scrolled past.
+    const top = canvas.getBoundingClientRect().top;
+    const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - top) / (canvas.clientHeight * 1.05)));
+    uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * 0.12;
 
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;

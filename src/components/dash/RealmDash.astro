@@ -1,0 +1,413 @@
+---
+/**
+ * Realm: an agent run being graded. Counters run up while the rubric is
+ * checked line by line, then the run flips from Running to Succeeded.
+ * Criteria rows expand and collapse; "Replay run" plays it again.
+ */
+import { dashboards } from '../../content/home';
+
+const d = dashboards.realm;
+const total = d.composition.reduce((a, c) => a + c.value, 0);
+const mins = Math.floor(d.durationSeconds / 60);
+const secs = d.durationSeconds % 60;
+---
+
+<div class="dash dash--realm" data-dash="realm" role="group" aria-label={d.title}>
+  <div class="dash__ui">
+    <div class="dash-card realm__head" data-dash-in style="--k:0">
+      <div>
+        <span class="dash-label dash-crumb">{d.crumb}</span>
+        <p class="dash-title">{d.title}</p>
+      </div>
+      <div class="realm__head-actions">
+        <button type="button" class="dash-btn realm__replay" data-realm-replay>↻ {d.replay}</button>
+        <span class="dash-status" data-realm-status data-running={d.running} data-done={d.done}>{d.done}</span>
+      </div>
+      <dl class="realm__meta">
+        {
+          d.meta.map((m) => (
+            <div class="dash-tile">
+              <dt class="dash-label">{m.label}</dt>
+              <dd class="dash-value">{m.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+
+    <div class="dash-card realm__result" data-dash-in style="--k:1">
+      <div class="realm__row">
+        <p class="realm__h">{d.result} · <span data-realm-pct>{(d.reward * 100).toFixed(1)}%</span></p>
+        <span class="dash-label">{d.grading}</span>
+      </div>
+      <div class="realm__stats">
+        <div class="dash-tile">
+          <span class="dash-label">{d.stats.reward}</span>
+          <span class="dash-big" data-realm-reward>{d.reward.toFixed(3)}</span>
+        </div>
+        <div class="dash-tile">
+          <span class="dash-label">{d.stats.duration}</span>
+          <span class="dash-big" data-realm-duration data-seconds={d.durationSeconds}>{mins}m {String(secs).padStart(2, '0')}s</span>
+        </div>
+        <div class="dash-tile">
+          <span class="dash-label">{d.stats.calls}</span>
+          <span class="dash-big" data-realm-calls>{d.calls}</span>
+        </div>
+        <div class="dash-tile">
+          <span class="dash-label">{d.stats.status}</span>
+          <span class="dash-status realm__status-tile" data-realm-status data-running={d.running} data-done={d.done}>{d.done}</span>
+        </div>
+        <div class="dash-tile realm__composition">
+          <span class="dash-label">{d.stats.composition}</span>
+          <div class="realm__bar" aria-hidden="true">
+            {d.composition.map((c, i) => <i class={`realm__seg realm__seg--${i}`} style={`--w:${(c.value / total) * (d.reward / 0.27) * 100}%`} />)}
+          </div>
+          <p class="realm__legend">
+            {
+              d.composition.map((c, i) => (
+                <span>
+                  <i class={`realm__key realm__key--${i}`} /> {c.label} {c.value.toFixed(3)}
+                </span>
+              ))
+            }
+            <span>= {d.reward.toFixed(3)}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="dash-tile realm__file">
+        <span class="realm__file-type">{d.file.type}</span>
+        <div class="realm__file-name">
+          <span class="realm__mono">{d.file.name}</span>
+          <span class="dash-label realm__file-detail">{d.file.detail}</span>
+        </div>
+        <div class="realm__file-actions">
+          <button type="button" class="dash-btn">{d.file.input}</button>
+          <button type="button" class="dash-btn dash-btn--blue" data-realm-done>{d.file.output}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-card realm__criteria" data-dash-in style="--k:2">
+      {
+        d.criteria.map((c, i) => (
+          <section class:list={['realm__crit', { 'is-open': i === d.criteria.length - 1 }]} data-realm-crit>
+            <button type="button" class="realm__crit-head" aria-expanded={i === d.criteria.length - 1 ? 'true' : 'false'}>
+              <span class="realm__chev" aria-hidden="true">›</span>
+              <span class="dash-chip realm__mono">{c.name.toUpperCase()}</span>
+              <span class="dash-chip">
+                {d.labels.score} <b>{c.score}</b>
+              </span>
+              <span class="dash-chip">{c.weight}</span>
+              <span class="dash-chip">
+                {d.labels.contributes} <b>{c.contributes}</b>
+              </span>
+              <span class="realm__spacer" />
+              <span class="dash-chip realm__pass">
+                <b data-realm-count={c.pass}>{c.pass.toLocaleString('en-US')}</b>&nbsp;{d.labels.pass}
+              </span>
+              <span class="dash-chip realm__fail">
+                <b data-realm-count={c.fail}>{c.fail.toLocaleString('en-US')}</b>&nbsp;{d.labels.fail}
+              </span>
+            </button>
+            {i === d.criteria.length - 1 && (
+              <div class="realm__table" role="table">
+                <div class="realm__tr realm__tr--head" role="row">
+                  <span role="columnheader" />
+                  <span role="columnheader" class="dash-label">{d.labels.verdict}</span>
+                  <span role="columnheader" class="dash-label">{d.labels.weight}</span>
+                  <span role="columnheader" class="dash-label">{d.labels.reasoning}</span>
+                </div>
+                {d.rows.map((r, n) => (
+                  <div class="realm__tr" role="row" data-realm-row style={`--n:${n}`}>
+                    <span role="cell">{r.criterion}</span>
+                    <span role="cell">
+                      <span class:list={['realm__verdict', r.pass ? 'is-pass' : 'is-fail']}>{r.pass ? 'PASS' : 'FAIL'}</span>
+                    </span>
+                    <span role="cell">{r.weight}</span>
+                    <span role="cell" class="realm__reason">
+                      {r.reasoning}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .realm__head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 0.2em 1em;
+  }
+  .realm__head-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .realm__replay {
+    font-size: 0.75em;
+    min-height: 2.3em;
+  }
+  .realm__meta {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1.15fr 1.4fr 2.85fr 1.2fr 1.9fr 1.5fr;
+    gap: 0.6em;
+    margin: 0.9em 0 0;
+  }
+  .realm__meta dd {
+    margin: 0.2em 0 0;
+  }
+
+  .realm__result {
+    display: grid;
+    gap: 0.85em;
+  }
+  .realm__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .realm__h {
+    font-size: 1.05em;
+    font-weight: 500;
+  }
+  .realm__stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.3fr);
+    gap: 0.6em;
+  }
+  .realm__stats .dash-big {
+    margin-top: 0.15em;
+  }
+  .realm__status-tile {
+    margin-top: 0.7em;
+  }
+  .realm__bar {
+    display: flex;
+    height: 0.62em;
+    margin-top: 0.75em;
+    border-radius: 0.31em;
+    background: var(--c-dash-track);
+    overflow: hidden;
+  }
+  .realm__seg {
+    width: var(--w);
+    transform-origin: left;
+    transition: transform 0.25s linear;
+    transform: scaleX(var(--grow, 1));
+  }
+  .realm__seg--0,
+  .realm__key--0 {
+    background: var(--c-dash-blue-soft);
+  }
+  .realm__seg--1,
+  .realm__key--1 {
+    background: var(--c-dash-blue);
+  }
+  .realm__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 0.9em;
+    margin-top: 0.55em;
+    font-size: 0.74em;
+    color: var(--c-dash-muted);
+  }
+  .realm__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+  .realm__key {
+    width: 0.66em;
+    height: 0.66em;
+    border-radius: 0.17em;
+  }
+
+  .realm__file {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+  }
+  .realm__file-type {
+    display: grid;
+    place-items: center;
+    width: 2.1em;
+    height: 2.1em;
+    border-radius: 0.25em;
+    background: #fff;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-dash-blue) 22%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.5em;
+    color: var(--c-dash-blue);
+  }
+  .realm__file-name {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .realm__mono {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+  }
+  .realm__file-detail {
+    text-transform: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .realm__file-actions {
+    display: flex;
+    gap: 0.4em;
+  }
+  .realm__file-actions .dash-btn {
+    font-size: 0.8em;
+  }
+  [data-realm-done].is-flash {
+    animation: realm-flash 1.2s var(--ease-out);
+  }
+
+  .realm__criteria {
+    display: grid;
+    gap: 0.6em;
+    padding: 0.6em;
+  }
+  .realm__crit {
+    border-radius: 0.35em;
+    background: rgb(255 255 255 / 0.66);
+    box-shadow: 0 0.25em 1.5em rgb(0 0 0 / 0.05);
+    overflow: hidden;
+  }
+  .realm__crit-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    width: 100%;
+    padding: 0.65em 0.86em;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .realm__crit-head:hover {
+    background: rgb(255 255 255 / 0.5);
+  }
+  .realm__crit-head .dash-chip {
+    font-size: 0.77em;
+  }
+  .realm__crit-head .realm__mono {
+    font-size: 0.64em;
+  }
+  .realm__crit-head b {
+    font-weight: 500;
+    color: var(--c-dash-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .realm__chev {
+    width: 1em;
+    font-size: 1em;
+    color: var(--c-dash-muted);
+    transition: rotate 0.3s var(--ease-out);
+  }
+  .realm__crit.is-open .realm__chev {
+    rotate: 90deg;
+  }
+  .realm__spacer {
+    flex: 1;
+  }
+  .realm__pass {
+    background: color-mix(in srgb, var(--c-dash-ok) 10%, transparent);
+  }
+  .realm__fail {
+    background: color-mix(in srgb, var(--c-dash-bad) 10%, transparent);
+    color: var(--c-dash-bad);
+  }
+  .realm__fail b {
+    color: var(--c-dash-bad);
+  }
+
+  .realm__table {
+    display: none;
+    border-top: 1px solid var(--c-dash-line);
+  }
+  .realm__crit.is-open .realm__table {
+    display: block;
+  }
+  .realm__tr {
+    display: grid;
+    grid-template-columns: 2.7fr 0.55fr 0.45fr 3.3fr;
+    gap: 0.9em;
+    padding: 0.8em 0.86em;
+    border-top: 1px solid var(--c-dash-line);
+    font-size: 0.8em;
+    line-height: 1.45;
+    color: var(--c-dash-text);
+    transition: background-color 0.2s;
+  }
+  .realm__tr--head {
+    padding-block: 0.55em;
+    border-top: 0;
+    background: rgb(255 255 255 / 0.6);
+  }
+  .realm__tr:not(.realm__tr--head):hover {
+    background: rgb(255 255 255 / 0.7);
+  }
+  .realm__reason {
+    color: var(--c-dash-muted);
+  }
+  .realm__verdict {
+    display: inline-block;
+    padding: 0.15em 0.45em;
+    border-radius: 0.15em;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+  .realm__verdict.is-pass {
+    background: color-mix(in srgb, var(--c-dash-ok) 10%, transparent);
+    color: var(--c-dash-ok);
+  }
+  .realm__verdict.is-fail {
+    background: color-mix(in srgb, var(--c-dash-bad) 10%, transparent);
+    color: var(--c-dash-bad);
+  }
+
+  /* While a run plays, rows wait their turn and verdicts stamp in. */
+  .dash--realm:global(.is-playing) [data-realm-row] {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+  .dash--realm:global(.is-playing) [data-realm-row]:global(.is-shown) {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.5s var(--ease-out),
+      transform 0.6s var(--ease-out);
+  }
+  .dash--realm:global(.is-playing) [data-realm-row] .realm__verdict {
+    opacity: 0;
+    transform: scale(1.6);
+    filter: blur(3px);
+  }
+  .dash--realm:global(.is-playing) [data-realm-row]:global(.is-graded) .realm__verdict {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition:
+      opacity 0.3s,
+      transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+      filter 0.3s;
+  }
+  @keyframes realm-flash {
+    30% {
+      box-shadow: 0 0 0 0.35em color-mix(in srgb, var(--c-dash-blue) 30%, transparent);
+    }
+  }
+</style>

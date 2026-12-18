@@ -120,3 +120,8 @@ reveals();
 typeLogs();
 countUps();
 productTabs();
+
+// The product dashboards are small and below the fold: wire them once the page is idle.
+const dashes = () => import('./dashboards').then((m) => m.initDashboards());
+if ('requestIdleCallback' in window) requestIdleCallback(dashes, { timeout: 2000 });
+else setTimeout(dashes, 600);

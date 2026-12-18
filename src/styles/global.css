@@ -17,6 +17,7 @@
   --c-line: rgb(10 11 14 / 0.08);
   --c-line-strong: rgb(10 11 14 / 0.12);
   --c-chip: rgb(10 11 14 / 0.05);
+  --c-white: #fff;
   --c-white-60: rgb(255 255 255 / 0.6);
   --c-white-62: rgb(255 255 255 / 0.62);
   --c-white-line: rgb(255 255 255 / 0.18);
@@ -32,7 +33,27 @@
   --c-peach: #e9ba97;
   --c-lavender: #bcb0df;
   --c-sky: #7bb6e5;
+  --c-beam-blue: #3f9cf0; /* the hot blue at the beam's core */
   --spectrum: linear-gradient(90deg, var(--c-sky), var(--c-lavender), var(--c-peach));
+
+  /* Product dashboards (Figma 37773:2966 / 2381 / 2677) */
+  --c-dash-ink: #0a0b0e;
+  --c-dash-text: rgb(0 0 0 / 0.8);
+  --c-dash-muted: rgb(0 0 0 / 0.55);
+  --c-dash-line: rgb(0 0 0 / 0.07);
+  --c-dash-chip: #efeef1;
+  --c-dash-track: #dadcec;
+  --c-dash-blue: #3444da;
+  --c-dash-blue-soft: #a9b2ff;
+  --c-dash-ok: #0e8a34;
+  --c-dash-bad: #c4141d;
+  --c-dash-warn: #c47a00;
+  --c-dash-glass: rgb(255 255 255 / 0.74);
+  --c-form-1: #0a0b0e;
+  --c-form-2: #3444da;
+  --c-form-3: #8e8e93;
+  --c-form-4: #64d2ff;
+  --c-form-5: #8f3fd6;
 
   /* Type */
   --font-sans: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
@@ -176,11 +197,13 @@ h3 {
   text-transform: uppercase;
 }
 
+/* Figma eyebrow: 10.5px mono, 6px × 12px, 25px tall. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.375rem 0.75rem;
+  line-height: normal;
   border-radius: var(--radius-pill);
   background: var(--c-chip);
   color: var(--c-ink-60);

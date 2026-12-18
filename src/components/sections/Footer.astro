@@ -1,7 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
 import { footer, cta, site } from '../../content/home';
-import landscape from '../../assets/images/footer-landscape.jpg';
+import landscape from '../../assets/images/footer-landscape.avif';
 ---
 
 <footer class="footer" aria-labelledby="footer-title" data-footer>
@@ -62,8 +62,48 @@ import landscape from '../../assets/images/footer-landscape.jpg';
 
   <div class="footer__wordmark" aria-hidden="true" data-footer-wordmark>
     <img src="/svg/wordmark-outline.svg" alt="" width="1122" height="330" loading="lazy" />
+    <!-- Hover lens: magnifies the letters under the cursor and fills them with the spectrum. -->
+    <div class="footer__lens">
+      <img src="/svg/wordmark-outline.svg" alt="" width="1122" height="330" loading="lazy" />
+      <div class="footer__lens-fill"></div>
+    </div>
   </div>
 </footer>
+
+<script>
+  import { prefersReducedMotion } from '../../scripts/lazy';
+
+  // Fisheye lens over the outline wordmark: follows a mouse, eases toward it.
+  const mark = document.querySelector<HTMLElement>('[data-footer-wordmark]');
+  if (mark && window.matchMedia('(pointer: fine)').matches && !prefersReducedMotion()) {
+    let x = 0;
+    let y = 0;
+    let tx = 0;
+    let ty = 0;
+    let raf = 0;
+    const loop = () => {
+      x += (tx - x) * 0.18;
+      y += (ty - y) * 0.18;
+      mark.style.setProperty('--mx', `${x.toFixed(1)}px`);
+      mark.style.setProperty('--my', `${y.toFixed(1)}px`);
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(loop) : 0;
+    };
+    mark.addEventListener('pointerenter', (e) => {
+      const r = mark.getBoundingClientRect();
+      x = tx = e.clientX - r.left;
+      y = ty = e.clientY - r.top;
+      loop();
+      mark.classList.add('is-lens');
+    });
+    mark.addEventListener('pointermove', (e) => {
+      const r = mark.getBoundingClientRect();
+      tx = e.clientX - r.left;
+      ty = e.clientY - r.top;
+      if (!raf) raf = requestAnimationFrame(loop);
+    });
+    mark.addEventListener('pointerleave', () => mark.classList.remove('is-lens'));
+  }
+</script>
 
 <style>
   .footer {
@@ -80,6 +120,14 @@ import landscape from '../../assets/images/footer-landscape.jpg';
     inset: 0 0 auto;
     z-index: -2;
     height: clamp(26rem, 43vw, 38.75rem);
+    overflow: hidden;
+    /* Belt and braces: the image can never show below the fade. */
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .footer__scene :global(picture) {
+    display: block;
+    height: 100%;
   }
   .footer__scene :global(img) {
     width: 100%;
@@ -117,6 +165,7 @@ import landscape from '../../assets/images/footer-landscape.jpg';
   }
   .footer__eyebrow {
     padding: 0.375rem 0.75rem;
+    line-height: normal;
     border-radius: var(--radius-pill);
     background: rgb(255 255 255 / 0.1);
     border: 1px solid rgb(255 255 255 / 0.14);
@@ -222,9 +271,51 @@ import landscape from '../../assets/images/footer-landscape.jpg';
     aspect-ratio: 1122 / 248;
     overflow: hidden;
   }
+  .footer__wordmark {
+    position: relative;
+    --r: clamp(4.5rem, 9vw, 8rem);
+  }
   .footer__wordmark img {
     width: 100%;
     height: auto;
+  }
+  /* The lens: a soft-edged circle that magnifies 1.24× around the cursor and
+     covers the letters beneath it with a spectral fill clipped to the glyphs. */
+  .footer__lens {
+    position: absolute;
+    inset: 0;
+    background: var(--c-dark);
+    transform: scale(1.24);
+    transform-origin: var(--mx, 50%) var(--my, 50%);
+    -webkit-mask: radial-gradient(circle var(--r) at var(--mx, 50%) var(--my, 50%), #000 62%, transparent 100%);
+    mask: radial-gradient(circle var(--r) at var(--mx, 50%) var(--my, 50%), #000 62%, transparent 100%);
+    opacity: 0;
+    transition:
+      opacity 0.45s var(--ease-out),
+      transform 0.6s var(--ease-out);
+    pointer-events: none;
+  }
+  .footer__wordmark:global(.is-lens) .footer__lens {
+    opacity: 1;
+  }
+  .footer__wordmark:not(:global(.is-lens)) .footer__lens {
+    transform: scale(1);
+  }
+  .footer__lens-fill {
+    position: absolute;
+    inset: 0 0 auto;
+    aspect-ratio: 1122 / 330;
+    background: radial-gradient(
+      circle calc(var(--r) * 0.95) at var(--mx, 50%) var(--my, 50%),
+      var(--c-white) 0%,
+      var(--c-peach) 22%,
+      var(--c-lavender) 48%,
+      var(--c-sky) 72%,
+      transparent 100%
+    );
+    -webkit-mask: url('/svg/wordmark-fill.svg') 0 0 / 100% 100% no-repeat;
+    mask: url('/svg/wordmark-fill.svg') 0 0 / 100% 100% no-repeat;
+    opacity: 0.92;
   }
 
   @media (max-width: 63.99rem) {

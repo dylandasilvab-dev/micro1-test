@@ -1,7 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
 import { hero, cta } from '../../content/home';
-import beam from '../../assets/images/hero-beam.png';
 import mountain from '../../assets/images/hero-mountain.png';
 
 const words = hero.title.split(' ');
@@ -14,8 +13,9 @@ const words = hero.title.split(' ');
   <pre class="hero__log hero__log--right mono" aria-hidden="true" data-typelog>{hero.logRight.join('\n')}</pre>
 
   <div class="hero__content">
+    <!-- Live spectral light band behind the buttons (WebGL). The CSS gradients underneath are the no-WebGL fallback. -->
     <div class="hero__beam" aria-hidden="true" data-hero-beam>
-      <Picture src={beam} alt="" formats={['avif', 'webp']} widths={[900, 1440, 2172]} sizes="max(100vw, 900px)" priority />
+      <canvas class="hero__beam-canvas" data-hero-beam-canvas></canvas>
     </div>
 
     <h1 id="hero-title" class="hero__title">
@@ -63,6 +63,16 @@ const words = hero.title.split(' ');
   const stage = document.querySelector<HTMLElement>('[data-hero-stage]');
   const canvas = stage?.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
   const fallback = () => root.classList.remove('has-3d');
+
+  // The light band runs everywhere WebGL does, phones included: it is one cheap shader.
+  const beamCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-beam-canvas]');
+  if (beamCanvas && supportsWebGL()) {
+    import('../../scripts/hero-beam')
+      .then(({ mountHeroBeam }) => {
+        if (mountHeroBeam(beamCanvas, { still: prefersReducedMotion() })) beamCanvas.parentElement?.classList.add('is-live');
+      })
+      .catch(() => {});
+  }
 
   if (stage && canvas && root.classList.contains('has-3d') && supportsWebGL() && !prefersReducedMotion()) {
     // If the scene is not up within 6s (slow device or network), keep the poster.
@@ -150,21 +160,33 @@ const words = hero.title.split(' ');
     text-align: center;
   }
 
-  /* The spectrum beam sits behind the copy, centred on the buttons. */
+  /* The light band sits behind the copy, its centre line on the buttons. */
   .hero__beam {
     position: absolute;
     left: 50%;
-    bottom: -37px;
+    bottom: 1.5rem; /* half the button height */
     z-index: -1;
-    width: max(100vw, 900px);
+    width: max(100vw, 56rem);
     aspect-ratio: 3 / 1;
     translate: -50% 50%;
     pointer-events: none;
+    /* Fallback without WebGL: the same spectrum as soft gradients. */
+    background:
+      linear-gradient(180deg, transparent 49.6%, var(--c-white) 50%, transparent 50.4%),
+      radial-gradient(ellipse 34% 16% at 26% 49%, color-mix(in srgb, var(--c-beam-blue) 55%, transparent), transparent 70%),
+      radial-gradient(ellipse 40% 22% at 76% 52%, color-mix(in srgb, var(--c-peach) 70%, transparent), transparent 70%),
+      radial-gradient(ellipse 30% 12% at 60% 50%, color-mix(in srgb, var(--c-lavender) 60%, transparent), transparent 70%);
+    filter: blur(6px);
   }
-  .hero__beam :global(img) {
+  .hero__beam.is-live {
+    background: none;
+    filter: none;
+  }
+  .hero__beam-canvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
   }
 
   .hero__title {
@@ -205,7 +227,8 @@ const words = hero.title.split(' ');
     position: relative;
     width: min(87.5rem, 97vw);
     aspect-ratio: 1399 / 642;
-    margin: -15px auto 0;
+    /* Clear air between the buttons and the summit. */
+    margin: clamp(2.5rem, 6vw, 6rem) auto 0;
   }
   .hero__poster,
   .hero__canvas {
@@ -253,36 +276,21 @@ const words = hero.title.split(' ');
     animation-delay: var(--at, 0.42s);
   }
   .hero__beam {
-    animation: beam-in 1.8s var(--ease-out) 0.3s both;
-  }
-  .hero__beam :global(picture) {
-    animation: beam-breathe 7s ease-in-out 2.1s infinite alternate;
+    animation: fade-in 1.4s var(--ease-out) 0.25s both;
   }
   .hero__poster {
     animation: settle-in 1.6s var(--ease-out) 0.5s both;
-  }
-  /* The beam opens out from the centre through a soft-edged mask. */
-  .hero__beam {
-    -webkit-mask: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent) center / 300% 100% no-repeat;
-    mask: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent) center / 300% 100% no-repeat;
-  }
-  @keyframes beam-in {
-    from {
-      opacity: 0;
-      -webkit-mask-size: 30% 100%;
-      mask-size: 30% 100%;
-    }
-  }
-  @keyframes beam-breathe {
-    to {
-      transform: scaleX(1.08) scaleY(0.9);
-      opacity: 0.82;
-    }
   }
 
   @media (max-width: 68rem) {
     .hero__log {
       display: none;
+    }
+  }
+  /* Buttons stack on small phones: centre the band on the pair. */
+  @media (max-width: 30rem) {
+    .hero__beam {
+      bottom: 3.375rem;
     }
   }
   @media (max-width: 48rem) {
@@ -292,7 +300,7 @@ const words = hero.title.split(' ');
       margin-top: 1rem;
     }
     .hero__beam {
-      bottom: -20px;
+      width: 200vw;
     }
   }
 </style>
