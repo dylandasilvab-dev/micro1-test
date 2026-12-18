@@ -7,6 +7,10 @@
  * It waits while the dashboard is off screen or covered by the next product
  * panel, and stops for good the moment the visitor clicks, presses a mouse
  * button or types inside it. Skipped entirely with reduced motion.
+ *
+ * On touch screens the cursor is a fingertip (a soft dot that ripples on each
+ * tap), and since the dashboard runs off the right edge there, it only taps
+ * controls that are on screen.
  */
 import { prefersReducedMotion } from './lazy';
 
@@ -76,7 +80,8 @@ function demo(dash: HTMLElement, script: Script) {
   let timer = 0;
   let hot: HTMLElement | null = null;
   const cursor = document.createElement('span');
-  cursor.className = 'dash-cursor';
+  const touch = matchMedia('(pointer: coarse)').matches;
+  cursor.className = touch ? 'dash-cursor dash-cursor--touch' : 'dash-cursor';
   cursor.setAttribute('aria-hidden', 'true');
   cursor.innerHTML = CURSOR;
 
@@ -91,9 +96,17 @@ function demo(dash: HTMLElement, script: Script) {
     if (!r.width) return false;
     const visH = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
     const visW = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
-    if (visH < r.height * 0.8 || visW < r.width * 0.8) return false;
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // On phones the dashboard is wider than the screen: what counts is the part that fits.
+    if (visH < Math.min(r.height, innerHeight) * 0.8 || visW < Math.min(r.width, innerWidth) * 0.8) return false;
+    const cx = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
+    const hit = document.elementFromPoint(cx, r.top + r.height / 2);
     return !!hit && dash.contains(hit);
+  };
+  /** The control is on screen (phones: the dashboard's right side runs off the edge). */
+  const reachable = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    return r.width > 0 && x > 12 && x < innerWidth - 12;
   };
   const whenInView = async () => {
     while (!stopped && !inView()) await sleep(300);
@@ -145,7 +158,11 @@ function demo(dash: HTMLElement, script: Script) {
     const w = dash.offsetWidth;
     const h = dash.offsetHeight;
     cursor.style.transition = 'none';
-    cursor.style.transform = `translate3d(${(w * 0.94).toFixed(1)}px, ${(h * 1.04).toFixed(1)}px, 0)`;
+    const d0 = dash.getBoundingClientRect();
+    const k0 = d0.width / w || 1;
+    // Desktop: in from the lower right. Touch: from below the middle of what's on screen.
+    const startX = touch ? (Math.min(d0.right, innerWidth) - d0.left) / k0 / 2 : w * 0.94;
+    cursor.style.transform = `translate3d(${startX.toFixed(1)}px, ${(h * 1.04).toFixed(1)}px, 0)`;
     void cursor.offsetWidth;
     cursor.style.transition = '';
     cursor.classList.add('is-on');
@@ -154,7 +171,7 @@ function demo(dash: HTMLElement, script: Script) {
       await whenInView();
       if (stopped) return;
       const el = typeof step.target === 'string' ? dash.querySelector<HTMLElement>(step.target) : step.target(dash);
-      if (!el) continue;
+      if (!el || !reachable(el)) continue;
       moveTo(el);
       await sleep(MOVE_MS + 120);
       if (stopped) return;

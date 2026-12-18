@@ -153,6 +153,9 @@ export function mountHeroScene(
     uScan: { value: -999 },
     uPointer: { value: new THREE.Vector2(9999, 9999) },
     uLift: { value: 0 },
+    // One swell per product peak, raised by its pill (set once the peaks are placed).
+    uPeaks: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
+    uPeakLift: { value: new THREE.Vector3() },
     uBuild: { value: 0 },
     uScatter: { value: 0 },
     uSky: { value: new THREE.Color(token('--c-sky') || '#7bb6e5') },
@@ -171,6 +174,8 @@ export function mountHeroScene(
         `#include <common>
         uniform vec2 uPointer;
         uniform float uLift;
+        uniform vec2 uPeaks[3];
+        uniform vec3 uPeakLift;
         varying vec3 vWorld;
         varying float vUp;
         uniform float uTime;
@@ -202,8 +207,14 @@ export function mountHeroScene(
           vec3 base = instanceMatrix[3].xyz;
           // A wide, low swell rather than a sharp bump, so the lift reads as a gentle response.
           float near = 1.0 - smoothstep(5.0, 28.0, distance(base.xz, uPointer));
+          float lift = uLift * near * near;
+          // A hovered pill raises its own peak with the same swell, eased in and out on its own.
+          for (int k = 0; k < 3; k++) {
+            float pn = 1.0 - smoothstep(5.0, 28.0, distance(base.xz, uPeaks[k]));
+            lift += uPeakLift[k] * pn * pn;
+          }
           // Lift scales with height, so peaks rise more than the foothills.
-          transformed.y += uLift * near * near * (1.6 + base.y * 0.1) / max(instanceMatrix[1].y, 0.001);
+          transformed.y += lift * (1.6 + base.y * 0.1) / max(instanceMatrix[1].y, 0.001);
           vWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
           vUp = objectNormal.y;
         #else
@@ -331,55 +342,82 @@ export function mountHeroScene(
   }
 
   // --- Pointer ----------------------------------------------------------------
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
+  // cx/cy: the last mouse position in client px, kept so hover and the swell stay right
+  // while the page scrolls under a still cursor (no pointer events fire then).
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false, mouse: false, cx: -1e4, cy: -1e4 };
   // Where the cursor meets the ground. The lift centre eases toward it each frame, so
   // the swell trails the cursor softly instead of snapping cubes up and down.
   const liftTarget = new THREE.Vector2(9999, 9999);
-  // A hovered or focused pill pins the swell to its peak.
+  // The pill under the cursor or focused by keyboard raises its peak.
   let focus: number | null = null;
+  let keyFocus: number | null = null;
   const peakXZ = productPeaks.map((pk) => new THREE.Vector2((pk.u - 0.535) * SPAN, pk.z));
+  peakXZ.forEach((v, i) => uniforms.uPeaks.value[i]?.copy(v));
+  // Linear progress per peak, eased with smoothstep: the same pace up and down.
+  const peakP = [0, 0, 0];
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -18);
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const hit = new THREE.Vector3();
   const onPointer = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
     pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
     pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-    const f = opts.frame.getBoundingClientRect();
-    pointer.inside = e.clientY > f.top - 40 && e.clientY < f.bottom && e.pointerType === 'mouse';
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    pointer.mouse = e.pointerType === 'mouse';
+    pointer.cx = e.clientX;
+    pointer.cy = e.clientY;
+  };
+  // Leaving the window drops the hover.
+  const onOut = (e: PointerEvent) => {
+    if (!e.relatedTarget) pointer.cx = pointer.cy = -1e4;
+  };
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  document.addEventListener('pointerout', onOut, { passive: true });
+  /** Where the cursor meets the ground, from the stored cursor position (run each frame). */
+  function trackCursor(f: DOMRect) {
+    pointer.inside = pointer.mouse && pointer.cy > f.top - 40 && pointer.cy < f.bottom;
+    if (!pointer.inside) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((pointer.cx - r.left) / r.width) * 2 - 1, -((pointer.cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    if (focus !== null || !ray.ray.intersectPlane(ground, hit)) return;
+    if (!ray.ray.intersectPlane(ground, hit)) return;
     liftTarget.set(hit.x, hit.z);
     // Entering from outside: start the swell under the cursor, not sweeping in from afar.
     if (uniforms.uLift.value < 0.05) uniforms.uPointer.value.copy(liftTarget);
-  };
-  window.addEventListener('pointermove', onPointer, { passive: true });
+  }
 
   // --- Product pills: pinned above each summit ----------------------------------
   const summit = new THREE.Vector3();
   const view = { w: 1, h: 1, ox: 0, oy: 0 };
   const placed = pills.map(() => ({ x: NaN, y: NaN }));
   const pillOff: Array<() => void> = [];
-  pills.forEach((pill, i) => {
+  // Mouse hover is hit-tested every frame against the pills' boxes (see frame()), not taken
+  // from enter/leave events: those go stale when a pill scrolls away from under a still
+  // cursor, which left a peak stuck or unresponsive after scrolling. Keyboard focus is
+  // event driven, and only counts when the focus ring shows (not after a mouse click).
+  const pillLinks = pills.map((li) => li.querySelector<HTMLElement>('a') ?? li);
+  pillLinks.forEach((link, i) => {
     const on = () => {
-      focus = i;
-      liftTarget.copy(peakXZ[i]);
-      if (uniforms.uLift.value < 0.05) uniforms.uPointer.value.copy(liftTarget);
+      if (link.matches(':focus-visible')) keyFocus = i;
     };
     const off = () => {
-      if (focus === i) focus = null;
+      if (keyFocus === i) keyFocus = null;
     };
-    const evs: Array<[string, () => void]> = [
-      ['pointerenter', on],
-      ['pointerleave', off],
-      ['focusin', on],
-      ['focusout', off],
-    ];
-    evs.forEach(([t, fn]) => pill.addEventListener(t, fn));
-    pillOff.push(() => evs.forEach(([t, fn]) => pill.removeEventListener(t, fn)));
+    link.addEventListener('focus', on);
+    link.addEventListener('blur', off);
+    pillOff.push(() => {
+      link.removeEventListener('focus', on);
+      link.removeEventListener('blur', off);
+    });
   });
+  function hoveredPill(): number | null {
+    if (!pointer.mouse) return null;
+    for (let i = 0; i < pillLinks.length; i++) {
+      if (!pills[i].classList.contains('is-in')) continue;
+      const r = pillLinks[i].getBoundingClientRect();
+      if (pointer.cx >= r.left && pointer.cx <= r.right && pointer.cy >= r.top && pointer.cy <= r.bottom) return i;
+    }
+    return null;
+  }
   /** Projects each summit to the stage and moves its pill there (only when it has moved). */
   function placePills() {
     scene.updateMatrixWorld();
@@ -447,12 +485,21 @@ export function mountHeroScene(
     // Scan sweeps across every 7s, starting off the left edge.
     const cycle = (t % 7) / 7;
     uniforms.uScan.value = -SPAN * 0.7 + cycle * SPAN * 1.4;
-    // The swell rises promptly; a hovered pill also pulls it to its peak faster than the
-    // cursor trail, so the product's peak answers the hover straight away.
-    uniforms.uLift.value += ((pointer.inside || focus !== null ? 1.5 : 0) - uniforms.uLift.value) * ease(3.6);
-    uniforms.uPointer.value.lerp(liftTarget, ease(focus !== null ? 6 : 2.2));
     // 0 until the stage is fully in view, 1 once it has mostly scrolled past.
     const f = opts.frame.getBoundingClientRect();
+    trackCursor(f);
+    // Pills only respond while the range is whole (they fade out with it on scroll).
+    const whole = uniforms.uScatter.value < 0.1;
+    focus = whole ? (keyFocus ?? hoveredPill()) : null;
+    // A hovered pill's peak rises and settles back at the same pace (0.9s, eased both ways);
+    // the cursor swell steps aside meanwhile.
+    for (let i = 0; i < 3; i++) {
+      peakP[i] = Math.min(1, Math.max(0, peakP[i] + (focus === i ? dt : -dt) / 0.9));
+      const e = peakP[i] * peakP[i] * (3 - 2 * peakP[i]);
+      uniforms.uPeakLift.value.setComponent(i, e * 1.5);
+    }
+    uniforms.uLift.value += ((pointer.inside && focus === null ? 1.5 : 0) - uniforms.uLift.value) * ease(3.6);
+    uniforms.uPointer.value.lerp(liftTarget, ease(2.2));
     const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
     uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * ease(7.5);
 
@@ -516,6 +563,7 @@ export function mountHeroScene(
       vis.disconnect();
       ro.disconnect();
       window.removeEventListener('pointermove', onPointer);
+      document.removeEventListener('pointerout', onOut);
       pillOff.forEach((fn) => fn());
       box.dispose();
       mountainGeo.dispose();

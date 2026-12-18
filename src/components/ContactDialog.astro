@@ -1,4 +1,5 @@
 ---
+import Arrow from './Arrow.astro';
 import { contact } from '../content/home';
 ---
 
@@ -49,7 +50,7 @@ import { contact } from '../content/home';
         <textarea name="message" rows="3"></textarea>
       </label>
 
-      <button class="btn btn--dark contact__submit" type="submit">{contact.submit} <span class="arrow" aria-hidden="true">→</span></button>
+      <button class="btn btn--dark contact__submit" type="submit">{contact.submit} <Arrow /></button>
       <p class="contact__status" role="status" aria-live="polite" data-contact-status data-success={contact.success} data-error={contact.error}></p>
     </form>
   </div>

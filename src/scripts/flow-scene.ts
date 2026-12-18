@@ -129,8 +129,9 @@ const vertex = /* glsl */ `
     float z = (aSeed.w - 0.5) * 0.6;
     vec3 pos = vec3(x * 2.0 - 1.0, 1.0 - y * 2.0, z);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos * vec3(uAspect, 1.0, 1.0), 1.0);
-    float size = (3.5 + aSeed.w * 4.5) * (x > ${GATE_IN.toFixed(4)} && x < ${GATE_OUT.toFixed(4)} ? 0.85 : (x < ${GATE_IN.toFixed(4)} ? 1.15 : 1.0));
-    size *= 1.0 + g1 * 0.9 + g2 * 0.6 + g3 * 0.6 + g4 * 1.4 + (lp >= 0.0 ? 0.35 : 0.0);
+    // Small points, so each gate's effect reads as individual datapoints, not one blur.
+    float size = (2.2 + aSeed.w * 2.6) * (x > ${GATE_IN.toFixed(4)} && x < ${GATE_OUT.toFixed(4)} ? 0.85 : (x < ${GATE_IN.toFixed(4)} ? 1.15 : 1.0));
+    size *= 1.0 + g1 * 0.5 + g2 * 0.35 + g3 * 0.35 + g4 * 0.8 + (lp >= 0.0 ? 0.25 : 0.0);
     gl_PointSize = uPixel * size;
   }
 `;
@@ -154,7 +155,10 @@ export interface FlowScene {
   dispose(): void;
 }
 
-export function mountFlowScene(canvas: HTMLCanvasElement, opts: { count: number; reduced: boolean }): FlowScene {
+export function mountFlowScene(
+  canvas: HTMLCanvasElement,
+  opts: { count: number; reduced: boolean; /** Phones: smaller points, lanes fanned wider. */ compact?: boolean },
+): FlowScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: false });
   const dpr = Math.min(window.devicePixelRatio, 1.5); // 1.5 keeps the additive points crisp at a third less fill than 1.75
   renderer.setPixelRatio(dpr);
@@ -195,9 +199,10 @@ export function mountFlowScene(canvas: HTMLCanvasElement, opts: { count: number;
     uTime: { value: 0 },
     uReveal: { value: opts.reduced ? 1 : 0 },
     uAspect: { value: 1 },
-    uPixel: { value: dpr },
+    uPixel: { value: dpr * (opts.compact ? 0.8 : 1) },
     uFocus: { value: -1 },
-    uLaneY: { value: new THREE.Vector3(LANES[0].y, LANES[1].y, LANES[2].y) },
+    // Phones fan the outer lanes wider (matching the lane art in Flow.astro), so the pills don't crowd.
+    uLaneY: { value: new THREE.Vector3(LANES[0].y - (opts.compact ? 0.07 : 0), LANES[1].y, LANES[2].y + (opts.compact ? 0.07 : 0)) },
   };
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex,

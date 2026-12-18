@@ -1,0 +1,17 @@
+---
+/**
+ * Line arrow icon for buttons and links (replaces the → and ↗ text glyphs, which
+ * render differently from font to font). Sized in em, drawn in currentColor.
+ */
+interface Props {
+  dir?: 'right' | 'up-right';
+  class?: string;
+}
+const { dir = 'right', class: cls } = Astro.props;
+---
+
+<span class:list={['arrow', { 'arrow--diag': dir === 'up-right' }, cls]} aria-hidden="true">
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    {dir === 'right' ? <path d="M3 8h10M9 4l4 4-4 4" /> : <path d="M4.75 11.25l6.5-6.5M5.75 4.75h5.5v5.5" />}
+  </svg>
+</span>

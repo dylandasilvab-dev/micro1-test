@@ -68,6 +68,9 @@
   --font-mono: 'Fragment Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   --fs-display: clamp(2.875rem, 1.2rem + 5.4vw, 6rem); /* 96px at 1440 */
+  /* Phones: sized by the visible height (toolbars included), so the hero's copy and
+     buttons always fit above the fold. */
+  --fs-display-phone: clamp(2.125rem, 6.4svh, 2.875rem);
   --fs-h2: clamp(2.375rem, 1.5rem + 2.9vw, 4rem); /* 64px at 1440 */
   --fs-footer: clamp(2.75rem, 1.4rem + 4.6vw, 5.5rem); /* 88px at 1440 */
   --fs-card: clamp(1.875rem, 1.4rem + 1.2vw, 2.5rem); /* 40px at 1440 */
@@ -89,6 +92,8 @@
   --radius-card: 28px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A soft overshoot for buttons growing under the cursor. */
+  --ease-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
   --nav-h: 48px;
   --nav-top: 24px;
 }
@@ -281,6 +286,26 @@ h6 {
   top: 1rem;
 }
 
+/* Line arrows (src/components/Arrow.astro) in buttons and links: they lean the way
+   they point when their link is hovered. */
+.arrow {
+  display: inline-flex;
+  flex: none;
+  vertical-align: -0.125em;
+  transition: translate 0.45s var(--ease-spring);
+}
+.arrow svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+:is(a, button):hover > .arrow {
+  translate: 3px 0;
+}
+:is(a, button):hover > .arrow--diag {
+  translate: 2px -2px;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -295,36 +320,39 @@ h6 {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+  /* Button hover (motion language after octolane.com): the button grows a little on a
+     soft spring and its shadow blooms; a neighbouring button in the same row steps
+     aside (see .btn-row); pressing settles it just below its resting size. */
   transition:
-    transform 0.35s var(--ease-out),
+    scale 0.45s var(--ease-spring),
+    translate 0.45s var(--ease-spring),
     background-color 0.35s var(--ease-out),
     border-color 0.35s var(--ease-out),
     color 0.35s var(--ease-out),
-    box-shadow 0.35s var(--ease-out);
+    box-shadow 0.55s var(--ease-out);
 }
-.btn:hover {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn:hover {
+    scale: 1.06;
+  }
+  .btn-row:has(> .btn:first-child:hover) > .btn:last-child {
+    translate: 8px 0;
+  }
+  .btn-row:has(> .btn:last-child:hover) > .btn:first-child {
+    translate: -8px 0;
+  }
 }
 .btn:active {
-  transform: translateY(0);
-}
-.btn .arrow {
-  font-weight: 400;
-  transition: transform 0.35s var(--ease-out);
-}
-.btn:hover .arrow {
-  transform: translateX(3px);
-}
-.btn:hover .arrow--diag {
-  transform: translate(2px, -2px);
+  scale: 0.98;
+  transition-duration: 0.15s;
 }
 .btn--dark {
   background: var(--c-ink);
   color: #fff;
 }
 .btn--dark:hover {
-  background: #23252c;
-  box-shadow: 0 10px 30px -12px rgb(10 11 14 / 0.6);
+  background: #16171c;
+  box-shadow: 0 16px 36px -12px rgb(10 11 14 / 0.55);
 }
 .btn--light {
   background: #fff;
@@ -332,14 +360,14 @@ h6 {
   border-color: var(--c-line-strong);
 }
 .btn--light:hover {
-  border-color: var(--c-ink);
+  box-shadow: 0 16px 36px -12px rgb(10 11 14 / 0.28);
 }
 .btn--white {
   background: #fff;
   color: var(--c-ink);
 }
 .btn--white:hover {
-  box-shadow: 0 10px 30px -10px rgb(255 255 255 / 0.45);
+  box-shadow: 0 16px 36px -12px rgb(255 255 255 / 0.4);
 }
 .btn--glass {
   background: rgb(255 255 255 / 0.06);

@@ -6,7 +6,9 @@ const corners = ['tl', 'tr', 'bl', 'br'] as const;
 
 <section class="logos" aria-labelledby="logos-title" data-logos>
   <div class="container container--content">
-    <h2 id="logos-title" class="logos__label mono eyebrow" data-reveal>{logos.label}</h2>
+    <h2 id="logos-title" class="logos__label mono eyebrow" data-reveal>
+      {logos.label.map((part, i) => <span>{i > 0 && ' '}{part}</span>)}
+    </h2>
 
     <div class="logos__frame">
       {corners.map((c) => <img class={`logos__plus logos__plus--${c}`} src="/svg/plus.svg" alt="" width="9" height="9" aria-hidden="true" />)}
@@ -45,9 +47,20 @@ const corners = ['tl', 'tr', 'bl', 'br'] as const;
     gap: clamp(1.75rem, 3vw, 2.5rem);
   }
   .logos__label {
+    display: inline-block;
     font-weight: 400;
     line-height: 1.4;
     text-align: center;
+  }
+  /* Phones: two set lines instead of a wrap, so the grey box is only as wide as the text. */
+  @media (max-width: 30rem) {
+    .logos__label {
+      padding-inline: 1rem;
+      border-radius: 1.25rem;
+    }
+    .logos__label span {
+      display: block;
+    }
   }
 
   .logos__frame {

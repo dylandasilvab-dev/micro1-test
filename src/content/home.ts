@@ -116,7 +116,8 @@ export const flow = {
 };
 
 export const logos = {
-  label: 'Trusted by frontier AI labs and enterprise teams',
+  /** One line on wider screens; on phones each part takes its own line, so the label's box hugs the text. */
+  label: ['Trusted by frontier AI labs', 'and enterprise teams'],
   items: [
     { name: 'Microsoft', src: '/svg/logo-microsoft.svg', width: 122, height: 26 },
     { name: 'Amazon', src: '/svg/logo-amazon.svg', width: 101, height: 34 },

@@ -1,4 +1,5 @@
 ---
+import Arrow from '../Arrow.astro';
 import { Picture } from 'astro:assets';
 import { footer, cta, site } from '../../content/home';
 import landscape from '../../assets/images/footer-landscape.avif';
@@ -16,9 +17,9 @@ import FooterWordmark from './FooterWordmark.astro';
       <p class="footer__eyebrow mono" data-reveal>{footer.eyebrow}</p>
       <h2 id="footer-title" class="footer__title" data-reveal style="--i:1">{footer.title}</h2>
       <p class="footer__sub" data-reveal style="--i:2">{footer.subtitle}</p>
-      <div class="footer__ctas" data-reveal style="--i:3">
-        <a class="btn btn--white" href={cta.talk.href} data-contact-open>{cta.talk.label} <span class="arrow" aria-hidden="true">→</span></a>
-        <a class="btn btn--glass" href={cta.expert.href}>{cta.expert.label} <span class="arrow arrow--diag" aria-hidden="true">↗</span></a>
+      <div class="footer__ctas btn-row" data-reveal style="--i:3">
+        <a class="btn btn--white" href={cta.talk.href} data-contact-open>{cta.talk.label} <Arrow /></a>
+        <a class="btn btn--glass" href={cta.expert.href}>{cta.expert.label} <Arrow dir="up-right" /></a>
       </div>
     </div>
 
