@@ -28,6 +28,7 @@ uniform float uTime;
 uniform float uAspect;
 uniform float uPointer;
 uniform float uOpen;
+uniform float uFade;
 uniform vec3 uSky;
 uniform vec3 uLavender;
 uniform vec3 uPeach;
@@ -124,7 +125,7 @@ void main() {
 
   // Fade out at the far edges and open from the centre on load.
   a = clamp(a, 0.0, 1.0) * smoothstep(1.0, 0.6, abs(y)) * smoothstep(uOpen * 1.15, uOpen * 1.15 - 0.35, ax);
-  gl_FragColor = vec4(col * a, a);
+  gl_FragColor = vec4(col * a, a) * uFade;
 }`;
 
 export interface HeroBeam {
@@ -138,9 +139,14 @@ function hex(v: string, fallback: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+/**
+ * `startAt` is when the band's intro begins, in ms since the page started loading
+ * (`performance.now()` time). It lets the band open as the first-visit intro cover
+ * lifts instead of underneath it. If the shader arrives later, it opens on arrival.
+ */
 export function mountHeroBeam(
   canvas: HTMLCanvasElement,
-  opts: { still: boolean },
+  opts: { still: boolean; startAt?: number },
 ): HeroBeam | null {
   const gl = canvas.getContext('webgl', {
     alpha: true,
@@ -177,6 +183,7 @@ export function mountHeroBeam(
   const uAspect = u('uAspect');
   const uPointer = u('uPointer');
   const uOpen = u('uOpen');
+  const uFade = u('uFade');
   const css = getComputedStyle(document.documentElement);
   gl.uniform3fv(u('uSky'), hex(css.getPropertyValue('--c-sky'), '#7bb6e5'));
   gl.uniform3fv(u('uLavender'), hex(css.getPropertyValue('--c-lavender'), '#bcb0df'));
@@ -211,10 +218,11 @@ export function mountHeroBeam(
     pointerTarget = (e.clientX / window.innerWidth - 0.5) * 2;
   };
 
-  function draw(time: number, open: number) {
+  function draw(time: number, open: number, fade = 1) {
     gl!.uniform1f(uTime, time);
     gl!.uniform1f(uPointer, pointer);
     gl!.uniform1f(uOpen, open);
+    gl!.uniform1f(uFade, fade);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
   }
 
@@ -233,7 +241,7 @@ export function mountHeroBeam(
   let last = 0;
   let raf = 0;
   let running = false;
-  const start = performance.now();
+  const start = Math.max(performance.now(), opts.startAt ?? 0);
 
   // Touch screens draw the band at 30 fps: it moves slowly, so it looks the same and
   // costs the phone's GPU (and battery) half as much.
@@ -245,9 +253,11 @@ export function mountHeroBeam(
     pointer += (pointerTarget - pointer) * 0.04;
     if (now - drawn >= minGap) {
       drawn = now;
-      // Opens out from the centre over the first 1.6s.
-      const k = Math.min(1, (now - start) / 1600);
-      draw(elapsed + 4, 1 - Math.pow(1 - k, 3));
+      // The band's only intro: it opens out from the centre over 1.6s while it fades
+      // up over 1.2s, both eased out. Until `start` it draws nothing.
+      const k = Math.min(1, Math.max(0, (now - start) / 1600));
+      const f = Math.min(1, Math.max(0, (now - start) / 1200));
+      draw(elapsed + 4, 1 - Math.pow(1 - k, 3), 1 - Math.pow(1 - f, 3));
     }
     if (running) raf = requestAnimationFrame(frame);
   }
