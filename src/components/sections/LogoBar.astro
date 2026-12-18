@@ -7,29 +7,53 @@ const corners = ['tl', 'tr', 'bl', 'br'] as const;
 <section class="logos" aria-labelledby="logos-title" data-logos>
   <div class="container container--content">
     <h2 id="logos-title" class="logos__label mono eyebrow" data-reveal>
-      {logos.label.map((part, i) => <span>{i > 0 && ' '}{part}</span>)}
+      {logos.label.map((part, i) => (
+        <span>
+          {i > 0 && ' '}
+          {part}
+        </span>
+      ))}
     </h2>
 
     <div class="logos__frame">
-      {corners.map((c) => <img class={`logos__plus logos__plus--${c}`} src="/svg/plus.svg" alt="" width="9" height="9" aria-hidden="true" />)}
+      {corners.map((c) => (
+        <img
+          class={`logos__plus logos__plus--${c}`}
+          src="/svg/plus.svg"
+          alt=""
+          width="9"
+          height="9"
+          aria-hidden="true"
+        />
+      ))}
 
       <!-- Desktop: five equal cells. Mobile: the same list scrolls as a marquee. -->
       <div class="logos__viewport">
         <ul class="logos__track">
-          {
-            logos.items.map((l, i) => (
-              <li class="logos__cell" data-logo data-reveal style={`--i:${i + 1}`}>
-                <img src={l.src} alt={l.name} width={l.width} height={l.height} loading="lazy" decoding="async" />
-              </li>
-            ))
-          }
-          {
-            logos.items.map((l) => (
-              <li class="logos__cell logos__cell--clone" aria-hidden="true">
-                <img src={l.src} alt="" width={l.width} height={l.height} loading="lazy" decoding="async" />
-              </li>
-            ))
-          }
+          {logos.items.map((l, i) => (
+            <li class="logos__cell" data-logo data-reveal style={`--i:${i + 1}`}>
+              <img
+                src={l.src}
+                alt={l.name}
+                width={l.width}
+                height={l.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </li>
+          ))}
+          {logos.items.map((l) => (
+            <li class="logos__cell logos__cell--clone" aria-hidden="true">
+              <img
+                src={l.src}
+                alt=""
+                width={l.width}
+                height={l.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </li>
+          ))}
         </ul>
       </div>
     </div>

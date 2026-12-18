@@ -6,69 +6,97 @@ import { research } from '../../content/home';
 <section id="research" class="research" aria-labelledby="research-title" data-research>
   <div class="container container--content">
     <header class="section-head">
-      <p class="mono eyebrow" data-reveal>{research.eyebrow}</p>
-      <h2 id="research-title">{research.title.map((line, i) => <span data-reveal style={`--i:${i + 1}`}>{line}</span>)}</h2>
-      <p class="research__sub" data-reveal style="--i:3">{research.subtitle}</p>
+      <p class="mono eyebrow" data-reveal>
+        {research.eyebrow}
+      </p>
+      <h2 id="research-title">
+        {research.title.map((line, i) => (
+          <span data-reveal style={`--i:${i + 1}`}>
+            {line}
+          </span>
+        ))}
+      </h2>
+      <p class="research__sub" data-reveal style="--i:3">
+        {research.subtitle}
+      </p>
     </header>
 
     <div class="research__board" data-reveal="settle" style="--i:2">
       <div class="research__bar">
         <ul class="research__filters" aria-label={research.eyebrow}>
-          {
-            research.filters.map((f, i) => (
-              <li>
-                <a href={f.href} class:list={['research__chip', { 'is-active': i === 0 }]} aria-current={i === 0 ? 'page' : undefined}>
-                  <span class="research__chip-mark" aria-hidden="true" />
-                  {f.label}
-                </a>
-              </li>
-            ))
-          }
+          {research.filters.map((f, i) => (
+            <li>
+              <a
+                href={f.href}
+                class:list={['research__chip', { 'is-active': i === 0 }]}
+                aria-current={i === 0 ? 'page' : undefined}
+              >
+                <span class="research__chip-mark" aria-hidden="true" />
+                {f.label}
+              </a>
+            </li>
+          ))}
         </ul>
-        <a class="research__all" href={research.viewAll.href}>{research.viewAll.label} <Arrow /></a>
+        <a class="research__all" href={research.viewAll.href}>
+          {research.viewAll.label} <Arrow />
+        </a>
       </div>
 
       <ol class="research__cols">
-        {
-          research.benchmarks.map((b, bi) => (
-            <li class="bench" data-bench data-reveal style={`--i:${bi + 3}`}>
-              <div class="bench__head">
-                <span class="mono bench__index">{b.index}</span>
-                <h3 class="bench__name">{b.name}</h3>
-                <p class="bench__desc">{b.description}</p>
-              </div>
+        {research.benchmarks.map((b, bi) => (
+          <li class="bench" data-bench data-reveal style={`--i:${bi + 3}`}>
+            <div class="bench__head">
+              <span class="mono bench__index">{b.index}</span>
+              <h3 class="bench__name">{b.name}</h3>
+              <p class="bench__desc">{b.description}</p>
+            </div>
 
-              <p class="mono bench__metric">{b.metric}</p>
-              <ul class="bench__rows">
-                {b.rows.map((row, i) => (
-                  <li class="bench__row">
-                    <div class="bench__row-top">
-                      <img src={`/svg/model-${row.vendor}.svg`} alt={research.vendors[row.vendor]} width="14" height="14" class="bench__vendor" />
-                      <span class="bench__model">
-                        {row.model}
-                        {row.preview && <span class="bench__preview mono">{research.previewLabel}</span>}
-                      </span>
-                      <span class="bench__score" data-count={row.score.toFixed(1)} data-suffix="%">{row.score.toFixed(1)}%</span>
-                    </div>
-                    <div class="bench__track" aria-hidden="true">
-                      <span class:list={['bench__fill', { 'bench__fill--top': i === 0 }]} style={`--score:${row.score / 100};--r:${i}`} data-bench-fill />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+            <p class="mono bench__metric">{b.metric}</p>
+            <ul class="bench__rows">
+              {b.rows.map((row, i) => (
+                <li class="bench__row">
+                  <div class="bench__row-top">
+                    <img
+                      src={`/svg/model-${row.vendor}.svg`}
+                      alt={research.vendors[row.vendor]}
+                      width="14"
+                      height="14"
+                      class="bench__vendor"
+                    />
+                    <span class="bench__model">
+                      {row.model}
+                      {row.preview && (
+                        <span class="bench__preview mono">{research.previewLabel}</span>
+                      )}
+                    </span>
+                    <span class="bench__score" data-count={row.score.toFixed(1)} data-suffix="%">
+                      {row.score.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div class="bench__track" aria-hidden="true">
+                    <span
+                      class:list={['bench__fill', { 'bench__fill--top': i === 0 }]}
+                      style={`--score:${row.score / 100};--r:${i}`}
+                      data-bench-fill
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
 
-              <a class="bench__link" href={b.href}>
-                {research.rowLink} <span class="visually-hidden">: {b.name}</span>
-                <Arrow />
-              </a>
-            </li>
-          ))
-        }
+            <a class="bench__link" href={b.href}>
+              {research.rowLink} <span class="visually-hidden">: {b.name}</span>
+              <Arrow />
+            </a>
+          </li>
+        ))}
       </ol>
     </div>
 
     <div class="research__cta" data-reveal>
-      <a class="btn btn--light" href={research.cta.href}>{research.cta.label} <Arrow /></a>
+      <a class="btn btn--light" href={research.cta.href}>
+        {research.cta.label} <Arrow />
+      </a>
     </div>
   </div>
 </section>

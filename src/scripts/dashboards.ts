@@ -38,7 +38,8 @@ function realm(root: HTMLElement) {
   const finalReward = Number(reward.textContent);
   const finalCalls = Number(calls.textContent);
   const finalSeconds = Number(duration.dataset.seconds);
-  const fmtTime = (s: number) => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`;
+  const fmtTime = (s: number) =>
+    `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`;
 
   // Criteria work like an accordion with one section always open, so the card
   // never changes height (a collapse would shift the page on phones). The
@@ -61,7 +62,9 @@ function realm(root: HTMLElement) {
       setTimeout(() => r.classList.add('is-graded'), 300 + n * 110);
     });
   };
-  crits.forEach((sec) => sec.querySelector('.realm__crit-head')?.addEventListener('click', () => openCrit(sec)));
+  crits.forEach((sec) =>
+    sec.querySelector('.realm__crit-head')?.addEventListener('click', () => openCrit(sec)),
+  );
   let lockedWidth = 0;
   new ResizeObserver(() => {
     const w = root.offsetWidth;
@@ -93,7 +96,9 @@ function realm(root: HTMLElement) {
     root.classList.add('is-playing');
     // Grade the rows of whichever criterion is open.
     const rows = [...root.querySelectorAll<HTMLElement>('.realm__crit.is-open [data-realm-row]')];
-    root.querySelectorAll('[data-realm-row]').forEach((r) => r.classList.remove('is-shown', 'is-graded'));
+    root
+      .querySelectorAll('[data-realm-row]')
+      .forEach((r) => r.classList.remove('is-shown', 'is-graded'));
     setStatus(true);
     const run = tween(
       4200,
@@ -104,7 +109,10 @@ function realm(root: HTMLElement) {
         calls.textContent = String(Math.round(finalCalls * Math.min(1, k * 1.1)));
         duration.textContent = fmtTime(finalSeconds * k);
         segs.forEach((s) => s.style.setProperty('--grow', String(e)));
-        counts.forEach((c) => (c.textContent = Math.round(Number(c.dataset.realmCount) * e).toLocaleString('en-US')));
+        counts.forEach(
+          (c) =>
+            (c.textContent = Math.round(Number(c.dataset.realmCount) * e).toLocaleString('en-US')),
+        );
       },
       sig,
     );
@@ -141,7 +149,8 @@ function cortex(root: HTMLElement) {
   const ranges: string[] = JSON.parse(rangeBtn.dataset.ranges ?? '[]');
   let range = 1;
   const off = new Set<number>();
-  const fmt = (el: HTMLElement, v: number) => `${v.toFixed(Number(el.dataset.decimals))}${el.dataset.suffix ?? ''}`;
+  const fmt = (el: HTMLElement, v: number) =>
+    `${v.toFixed(Number(el.dataset.decimals))}${el.dataset.suffix ?? ''}`;
   // Counts scale with the date range; rates and averages only drift a little.
   const kpiValue = (el: HTMLElement, scale: number) =>
     Number(el.dataset.cortexKpi) * (el.dataset.suffix ? 1 + (scale - 1) * 0.015 : scale);
@@ -253,7 +262,9 @@ function robotics(root: HTMLElement) {
       if (frame >= frames) setPlaying(false);
     }, 125); // 8 fps, as the FPS picker says
   }
-  playBtn.addEventListener('click', () => setPlaying(playLabel.textContent === playBtn.dataset.play));
+  playBtn.addEventListener('click', () =>
+    setPlaying(playLabel.textContent === playBtn.dataset.play),
+  );
   root.querySelectorAll<HTMLButtonElement>('[data-robo-step]').forEach((b) =>
     b.addEventListener('click', () => {
       setPlaying(false);
@@ -267,7 +278,9 @@ function robotics(root: HTMLElement) {
     b.addEventListener('click', () => {
       const on = b.getAttribute('aria-checked') !== 'true';
       b.setAttribute('aria-checked', String(on));
-      root.querySelectorAll<HTMLElement>(`[data-robo-layer="${b.dataset.roboToggle}"]`).forEach((l) => (l.hidden = !on));
+      root
+        .querySelectorAll<HTMLElement>(`[data-robo-layer="${b.dataset.roboToggle}"]`)
+        .forEach((l) => (l.hidden = !on));
     }),
   );
 
@@ -294,7 +307,9 @@ function robotics(root: HTMLElement) {
     ),
   );
   const flag = root.querySelector<HTMLButtonElement>('[data-robo-flag]');
-  flag?.addEventListener('click', () => flag.setAttribute('aria-pressed', String(flag.getAttribute('aria-pressed') !== 'true')));
+  flag?.addEventListener('click', () =>
+    flag.setAttribute('aria-pressed', String(flag.getAttribute('aria-pressed') !== 'true')),
+  );
 
   // Off-screen, stop playback.
   new IntersectionObserver(([e]) => {

@@ -89,8 +89,8 @@ export function mountHeroScene(
   const nz = Math.floor(DEPTH / step);
   const heights = new Float32Array(nx * nz);
   const owner = new Int8Array(nx * nz).fill(-1); // product peak that forms each column
-  const toX = (ix: number) => (ix * step - SPAN / 2) + step / 2;
-  const toZ = (iz: number) => (iz * step - DEPTH / 2) + step / 2;
+  const toX = (ix: number) => ix * step - SPAN / 2 + step / 2;
+  const toZ = (iz: number) => iz * step - DEPTH / 2 + step / 2;
 
   for (let ix = 0; ix < nx; ix++) {
     for (let iz = 0; iz < nz; iz++) {
@@ -125,7 +125,8 @@ export function mountHeroScene(
   // Only voxels that can be seen: from the lowest neighbour up to the top.
   const voxels: number[] = [];
   const voxelOwner: number[] = [];
-  const H = (ix: number, iz: number) => (ix < 0 || iz < 0 || ix >= nx || iz >= nz ? 0 : heights[ix * nz + iz]);
+  const H = (ix: number, iz: number) =>
+    ix < 0 || iz < 0 || ix >= nx || iz >= nz ? 0 : heights[ix * nz + iz];
   for (let ix = 0; ix < nx; ix++) {
     for (let iz = 0; iz < nz; iz++) {
       const h = H(ix, iz);
@@ -140,7 +141,12 @@ export function mountHeroScene(
   const count = voxels.length / 3;
 
   // --- Renderer, camera, light ------------------------------------------------
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.coarse, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: !opts.coarse,
+    alpha: true,
+    powerPreference: 'high-performance',
+  });
   // The canvas is hero-sized, so it gets a slightly lower pixel-ratio cap than the 1.75 default.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.prebuilt ? 1.25 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -289,7 +295,9 @@ export function mountHeroScene(
   const tint = new THREE.Color();
   const hue = new THREE.Color();
   const hues = HUES.map((t) => new THREE.Color(token(t) || '#888'));
-  const productPeaks = PEAKS.filter((pk) => pk.product !== undefined).sort((a, b) => a.product! - b.product!);
+  const productPeaks = PEAKS.filter((pk) => pk.product !== undefined).sort(
+    (a, b) => a.product! - b.product!,
+  );
   const cube = step * 0.84; // the gap between cubes gives the voxel texture
   for (let i = 0; i < count; i++) {
     p.set(voxels[i * 3], voxels[i * 3 + 1], voxels[i * 3 + 2]);
@@ -298,7 +306,8 @@ export function mountHeroScene(
     mountain.setMatrixAt(i, m);
     // Mostly mid greys, with a scattering of near-black cubes for the design's contrast.
     const r = rand();
-    const v = r < 0.16 ? 0.12 + rand() * 0.14 : r < 0.34 ? 0.38 + rand() * 0.18 : 0.72 + rand() * 0.34;
+    const v =
+      r < 0.16 ? 0.12 + rand() * 0.14 : r < 0.34 ? 0.38 + rand() * 0.18 : 0.72 + rand() * 0.34;
     tint.setRGB(v, v, v);
     // Each product peak is capped in its colour, fading in over the upper half.
     const own = voxelOwner[i];
@@ -425,7 +434,13 @@ export function mountHeroScene(
     for (let i = 0; i < pillLinks.length; i++) {
       if (!pills[i].classList.contains('is-in')) continue;
       const r = pillLinks[i].getBoundingClientRect();
-      if (pointer.cx >= r.left && pointer.cx <= r.right && pointer.cy >= r.top && pointer.cy <= r.bottom) return i;
+      if (
+        pointer.cx >= r.left &&
+        pointer.cx <= r.right &&
+        pointer.cy >= r.top &&
+        pointer.cy <= r.bottom
+      )
+        return i;
     }
     return null;
   }
@@ -435,7 +450,10 @@ export function mountHeroScene(
     productPeaks.forEach((pk, i) => {
       const pill = pills[i];
       if (!pill) return;
-      summit.set((pk.u - 0.535) * SPAN, pk.h + 3, pk.z).applyMatrix4(scene.matrixWorld).project(camera);
+      summit
+        .set((pk.u - 0.535) * SPAN, pk.h + 3, pk.z)
+        .applyMatrix4(scene.matrixWorld)
+        .project(camera);
       const x = ((summit.x + 1) / 2) * view.w + view.ox;
       const y = ((1 - summit.y) / 2) * view.h + view.oy;
       if (Math.abs(x - placed[i].x) < 0.3 && Math.abs(y - placed[i].y) < 0.3) return;
@@ -479,9 +497,9 @@ export function mountHeroScene(
   // Slower GPUs step the pixel ratio down rather than drop frames.
   const quality = adaptivePixelRatio(renderer, resize);
 
-
   /** 0 until the stage is fully in view, 1 once it has mostly scrolled past. */
-  const scatterFor = (f: DOMRect) => Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
+  const scatterFor = (f: DOMRect) =>
+    Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
 
   // --- Loop (only while on screen) -------------------------------------------
   // Prebuilt (phones): start past the assembly, so the range appears whole, like the poster it replaces.
@@ -520,7 +538,8 @@ export function mountHeroScene(
       }
       uniforms.uPeakLift.value.setComponent(i, Math.max(0, peakP[i]) * 1.5);
     }
-    uniforms.uLift.value += ((pointer.inside && focus === null ? 1.5 : 0) - uniforms.uLift.value) * ease(3.6);
+    uniforms.uLift.value +=
+      ((pointer.inside && focus === null ? 1.5 : 0) - uniforms.uLift.value) * ease(3.6);
     uniforms.uPointer.value.lerp(liftTarget, ease(2.2));
     const scrollTarget = scatterFor(f);
     uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * ease(7.5);

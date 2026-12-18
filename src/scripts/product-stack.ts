@@ -11,10 +11,14 @@
  * Triggers are the zero-height anchors before each panel: a stuck panel's own
  * position can't be measured.
  */
-const QUERY = '(min-width: 64rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference)';
+const QUERY =
+  '(min-width: 64rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference)';
 
 export async function initProductStack(root: HTMLElement) {
-  const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+  const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+    import('gsap'),
+    import('gsap/ScrollTrigger'),
+  ]);
   gsap.registerPlugin(ScrollTrigger);
 
   const anchors = gsap.utils.toArray<HTMLElement>('[data-pcard-anchor]', root);
@@ -25,7 +29,8 @@ export async function initProductStack(root: HTMLElement) {
   // At rest a panel is the size of the old card: the container's content width.
   const restScale = () => {
     const cs = getComputedStyle(container);
-    const content = container.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const content =
+      container.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     return Math.min(1, content / document.documentElement.clientWidth);
   };
 
@@ -53,12 +58,11 @@ export async function initProductStack(root: HTMLElement) {
           invalidateOnRefresh: true,
         },
       });
-      tl.fromTo(frame, { scale: () => restScale(), borderRadius: 28 }, { scale: 1, borderRadius: 0, duration: 0.8 }).fromTo(
-        visual,
-        { scale: 0.9 },
-        { scale: 1, duration: 0.8 },
-        0,
-      );
+      tl.fromTo(
+        frame,
+        { scale: () => restScale(), borderRadius: 28 },
+        { scale: 1, borderRadius: 0, duration: 0.8 },
+      ).fromTo(visual, { scale: 0.9 }, { scale: 1, duration: 0.8 }, 0);
       if (next) {
         tl.to({}, { duration: 0.3 })
           .to(frame, { scale: 0.92, borderRadius: 28, duration: 1 })
@@ -66,9 +70,14 @@ export async function initProductStack(root: HTMLElement) {
       }
     });
     return () => {
-      gsap.set(cards.flatMap((c) => [...c.querySelectorAll('[data-pcard-frame], [data-pcard-visual], [data-pcard-shade]')]), {
-        clearProps: 'all',
-      });
+      gsap.set(
+        cards.flatMap((c) => [
+          ...c.querySelectorAll('[data-pcard-frame], [data-pcard-visual], [data-pcard-shade]'),
+        ]),
+        {
+          clearProps: 'all',
+        },
+      );
     };
   });
 }

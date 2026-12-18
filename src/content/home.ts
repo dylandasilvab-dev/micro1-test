@@ -79,6 +79,15 @@ export const site = {
     'Building the infrastructure for frontier AI through expert human data, real-world training environments, and evaluations.',
 };
 
+/** The 404 page. */
+export const notFound = {
+  title: 'Page not found | micro1',
+  eyebrow: '404',
+  heading: 'This page doesn’t exist.',
+  body: 'The link may be old or mistyped. Everything about micro1 starts on the homepage.',
+  home: { label: 'Back to the homepage', href: '/' } satisfies Link,
+};
+
 export const nav = {
   links: [
     { label: 'Realm', href: '#product-realm' },
@@ -95,7 +104,12 @@ export const hero = {
   subtitle:
     'Building the infrastructure for frontier AI through expert human data, real-world training environments, and evaluations.',
   /** Mono "logs" either side of the headline; they type in on load. */
-  logLeft: ['// data engine · always on', '→ experts  ⟶ vetted', '→ tasks    ⟶ scored', '→ rubrics  ⟶ signed off'],
+  logLeft: [
+    '// data engine · always on',
+    '→ experts  ⟶ vetted',
+    '→ tasks    ⟶ scored',
+    '→ rubrics  ⟶ signed off',
+  ],
   logRight: ['// micro1 at work', '← rl environment live', '← eval batch 0412', '← reward 26.8%'],
   /** Label for the three product pills that sit on the voxel range's peaks. */
   peaksLabel: 'micro1 products',
@@ -173,7 +187,8 @@ export const products: Product[] = [
     tabIcon: tabRobotics,
     background: cardRoboticsBg,
     backgroundBlur: cardRoboticsBlur,
-    visualAlt: 'Robotics clip review console: robot arm camera view beside a 3D LiDAR scene with labelled cuboids.',
+    visualAlt:
+      'Robotics clip review console: robot arm camera view beside a 3D LiDAR scene with labelled cuboids.',
   },
 ];
 
@@ -199,7 +214,13 @@ export const dashboards = {
     ],
     result: 'Result',
     grading: 'Weighted grading',
-    stats: { reward: 'Reward', duration: 'Duration', calls: 'Total calls', status: 'Status', composition: 'Reward composition' },
+    stats: {
+      reward: 'Reward',
+      duration: 'Duration',
+      calls: 'Total calls',
+      status: 'Status',
+      composition: 'Reward composition',
+    },
     reward: 0.268,
     durationSeconds: 568,
     calls: 38,
@@ -252,19 +273,24 @@ export const dashboards = {
         fail: 9,
         rows: [
           {
-            criterion: 'Calculates project NPV by discounting each annual cash flow from year one through year ten at 10%.',
+            criterion:
+              'Calculates project NPV by discounting each annual cash flow from year one through year ten at 10%.',
             pass: true,
             weight: 4,
-            reasoning: 'States that NPV discounts the Year 1–10 cash flows at a 10.0% rate, matching the required 1/(1+10%)^t.',
+            reasoning:
+              'States that NPV discounts the Year 1–10 cash flows at a 10.0% rate, matching the required 1/(1+10%)^t.',
           },
           {
-            criterion: 'Treats the year-zero equity outflow as undiscounted under the year-end discounting convention.',
+            criterion:
+              'Treats the year-zero equity outflow as undiscounted under the year-end discounting convention.',
             pass: false,
             weight: 3,
-            reasoning: 'Says Year 0 is undiscounted but never explains it with the end-of-year convention.',
+            reasoning:
+              'Says Year 0 is undiscounted but never explains it with the end-of-year convention.',
           },
           {
-            criterion: 'Reports the internal rate of return alongside NPV with the same cash-flow\u00a0series.',
+            criterion:
+              'Reports the internal rate of return alongside NPV with the same cash-flow\u00a0series.',
             pass: true,
             weight: 2,
             reasoning: 'IRR is computed from the same ten-year series and reported next to NPV.',
@@ -272,17 +298,53 @@ export const dashboards = {
         ],
       },
     ],
-    labels: { score: 'score', contributes: 'contributes', pass: 'pass', fail: 'fail', verdict: 'Verdict', weight: 'Weight', reasoning: 'Reasoning' },
+    labels: {
+      score: 'score',
+      contributes: 'contributes',
+      pass: 'pass',
+      fail: 'fail',
+      verdict: 'Verdict',
+      weight: 'Weight',
+      reasoning: 'Reasoning',
+    },
   },
   cortex: {
     crumb: 'Cortex · Pipelines',
     title: 'Pipeline moon',
     ranges: ['Last 7 days', 'Last 30 days', 'Last 90 days'],
     kpis: [
-      { label: 'Total tasks', value: 220, decimals: 0, suffix: '', delta: '▲ +24 vs prev 30d', good: true },
-      { label: 'Signed-off rate', value: 80, decimals: 1, suffix: '%', delta: '▲ +5% vs prev 30d', good: true },
-      { label: 'Avg time to sign-off', value: 2.3, decimals: 1, suffix: 'd', delta: '▲ +4h vs prev 30d', good: false },
-      { label: 'Rework rate', value: 10, decimals: 0, suffix: '%', delta: '▼ −1% vs prev 30d', good: true },
+      {
+        label: 'Total tasks',
+        value: 220,
+        decimals: 0,
+        suffix: '',
+        delta: '▲ +24 vs prev 30d',
+        good: true,
+      },
+      {
+        label: 'Signed-off rate',
+        value: 80,
+        decimals: 1,
+        suffix: '%',
+        delta: '▲ +5% vs prev 30d',
+        good: true,
+      },
+      {
+        label: 'Avg time to sign-off',
+        value: 2.3,
+        decimals: 1,
+        suffix: 'd',
+        delta: '▲ +4h vs prev 30d',
+        good: false,
+      },
+      {
+        label: 'Rework rate',
+        value: 10,
+        decimals: 0,
+        suffix: '%',
+        delta: '▼ −1% vs prev 30d',
+        good: true,
+      },
     ],
     section: 'Model / agent performance',
     hint: 'Hover points · toggle forms',
@@ -301,7 +363,8 @@ export const dashboards = {
       { label: '41–60', count: 94, share: 53 },
       { label: '61+', count: 17, share: 9 },
     ],
-    complexityFoot: 'Distribution of conversation length across completed runs in the selected window.',
+    complexityFoot:
+      'Distribution of conversation length across completed runs in the selected window.',
     tooltip: { programmatic: 'Programmatic', judge: 'Judge' },
   },
   robotics: {
@@ -318,15 +381,33 @@ export const dashboards = {
     frame: 'Frame',
     frames: 32,
     toggles: ['2D overlay', '3D cuboid', 'LiDAR projection', '2D cuboids'],
-    cameraView: { title: '2D camera view', meta: 'front_center · frame', annotations: '1 annotation', zoom: '100%' },
-    cameraAlt: 'A white robot arm reaching for a small block on a table, seen from the front camera.',
-    space: { title: '3D vector space', meta: 'front_center · frame', cleared: '3D cleared', reset: 'Reset view' },
+    cameraView: {
+      title: '2D camera view',
+      meta: 'front_center · frame',
+      annotations: '1 annotation',
+      zoom: '100%',
+    },
+    cameraAlt:
+      'A white robot arm reaching for a small block on a table, seen from the front camera.',
+    space: {
+      title: '3D vector space',
+      meta: 'front_center · frame',
+      cleared: '3D cleared',
+      reset: 'Reset view',
+    },
     views: ['BEV', 'Front', 'Side', '3D'],
     grasp: { tag: 'Grasp · 00:04.2', label: 'Gripper closes on object' },
     target: 'Target',
-    lidar: ['LiDAR loaded · 1 cuboid shown', '1,902 points inside visible cuboid highlighted', 'Alignment: yaw=raw · z=center · cached'],
+    lidar: [
+      'LiDAR loaded · 1 cuboid shown',
+      '1,902 points inside visible cuboid highlighted',
+      'Alignment: yaw=raw · z=center · cached',
+    ],
     legend: ['LiDAR points', 'Inside cuboid', 'Cuboid · track ID'],
-    pairing: { title: 'Track pairing · shared 2D + 3D', item: 'NEW_3D_BOX_001 | Obstacles, Object ×2' },
+    pairing: {
+      title: 'Track pairing · shared 2D + 3D',
+      item: 'NEW_3D_BOX_001 | Obstacles, Object ×2',
+    },
     only2d: { title: '2D only', item: 'No 2D-only IDs' },
     only3d: { title: '3D only', item: 'No 3D-only IDs' },
   },
@@ -348,13 +429,17 @@ export const research = {
   cta: { label: 'View all research', href: `${M1}/research` } satisfies Link,
   rowLink: 'View full benchmark',
   /** Alt text for the model-vendor logos in each row. */
-  vendors: { claude: 'Anthropic', gemini: 'Google', openai: 'OpenAI' } satisfies Record<BenchmarkRow['vendor'], string>,
+  vendors: { claude: 'Anthropic', gemini: 'Google', openai: 'OpenAI' } satisfies Record<
+    BenchmarkRow['vendor'],
+    string
+  >,
   previewLabel: 'Preview',
   benchmarks: [
     {
       index: '01',
       name: 'Dual-Arm Sim',
-      description: 'The standard for evaluating frontier models on careful physical work in sensitive environments.',
+      description:
+        'The standard for evaluating frontier models on careful physical work in sensitive environments.',
       metric: 'Progress score',
       rows: [
         { model: 'Claude Fable 5.2', vendor: 'claude', score: 59.8 },
@@ -378,7 +463,8 @@ export const research = {
     {
       index: '03',
       name: 'RealmPathology Benchmark',
-      description: 'A pathology report is a diagnosis written in a language most people can’t read.',
+      description:
+        'A pathology report is a diagnosis written in a language most people can’t read.',
       metric: 'Mean score',
       rows: [
         { model: 'Claude Fable 5.1', vendor: 'claude', score: 78.0 },
@@ -477,7 +563,13 @@ export const contact = {
     interest: 'What do you need?',
     message: 'Anything else? (optional)',
   },
-  interests: ['RL environments (Realm)', 'Expert human data (Cortex)', 'Robotics data', 'Evaluations & benchmarks', 'Something else'],
+  interests: [
+    'RL environments (Realm)',
+    'Expert human data (Cortex)',
+    'Robotics data',
+    'Evaluations & benchmarks',
+    'Something else',
+  ],
   submit: 'Send request',
   success: 'Thanks. We’ll be in touch within one business day.',
   error: 'Something went wrong. Email us at support@micro1.ai instead.',

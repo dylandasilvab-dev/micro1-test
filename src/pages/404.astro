@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Arrow from '../components/Arrow.astro';
+import { notFound, cta, site } from '../content/home';
+---
+
+<Base title={notFound.title}>
+  <main id="main" class="nf">
+    <a class="nf__logo" href="/" aria-label={`${site.name} home`}>
+      <img src="/svg/logo-micro1.svg" alt="" width="86" height="18" />
+    </a>
+    <p class="nf__eyebrow mono">{notFound.eyebrow}</p>
+    <h1 class="nf__title">{notFound.heading}</h1>
+    <p class="nf__body">{notFound.body}</p>
+    <div class="nf__ctas btn-row">
+      <a class="btn btn--dark" href={notFound.home.href}>
+        {notFound.home.label} <Arrow />
+      </a>
+      <a class="btn btn--light" href={cta.expert.href}>
+        {cta.expert.label} <Arrow dir="up-right" />
+      </a>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    min-height: 100svh;
+    padding: 6rem 1.5rem;
+    text-align: center;
+  }
+  .nf__logo {
+    margin-bottom: 2rem;
+  }
+  .nf__logo img {
+    filter: invert(1);
+  }
+  .nf__eyebrow {
+    color: var(--c-ink-66);
+  }
+  .nf__title {
+    max-width: 14ch;
+    font-size: var(--fs-h2);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: var(--tracking-display);
+  }
+  .nf__body {
+    max-width: 30rem;
+    font-size: var(--fs-lead);
+    color: var(--c-ink-66);
+  }
+  .nf__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+</style>

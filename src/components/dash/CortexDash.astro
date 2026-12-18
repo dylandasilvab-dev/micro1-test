@@ -33,7 +33,9 @@ const points = clusters.flatMap(([cx, cy, sp, n]) =>
     return { x, y, form: Math.floor(rand() * d.forms.length) };
   }),
 );
-const within = Math.round((points.filter((p) => Math.abs(p.x - p.y) <= 0.15).length / points.length) * 100);
+const within = Math.round(
+  (points.filter((p) => Math.abs(p.x - p.y) <= 0.15).length / points.length) * 100,
+);
 
 /* Gently rising sparklines, one per KPI. */
 const spark = (seed: number, up: boolean) => {
@@ -56,27 +58,44 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
         <span class="dash-label dash-crumb">{d.crumb}</span>
         <p class="dash-title">{d.title}</p>
       </div>
-      <button type="button" class="dash-btn" data-cortex-range data-ranges={JSON.stringify(d.ranges)}>
+      <button
+        type="button"
+        class="dash-btn"
+        data-cortex-range
+        data-ranges={JSON.stringify(d.ranges)}
+      >
         <span data-cortex-range-label>{d.ranges[1]}</span> ⌄
       </button>
     </div>
 
     <div class="cortex__kpis">
-      {
-        d.kpis.map((k, i) => (
-          <div class="dash-card cortex__kpi" data-dash-in style={`--k:${i + 1}`}>
-            <span class="dash-label">{k.label}</span>
-            <span class="dash-big" data-cortex-kpi={k.value} data-decimals={k.decimals} data-suffix={k.suffix}>
-              {k.value.toFixed(k.decimals)}
-              {k.suffix}
-            </span>
-            <span class:list={['cortex__delta', k.good ? 'is-good' : 'is-bad']}>{k.delta}</span>
-            <svg class="cortex__spark" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
-              <polyline points={spark(i + 3, k.good)} pathLength="1" vector-effect="non-scaling-stroke" />
-            </svg>
-          </div>
-        ))
-      }
+      {d.kpis.map((k, i) => (
+        <div class="dash-card cortex__kpi" data-dash-in style={`--k:${i + 1}`}>
+          <span class="dash-label">{k.label}</span>
+          <span
+            class="dash-big"
+            data-cortex-kpi={k.value}
+            data-decimals={k.decimals}
+            data-suffix={k.suffix}
+          >
+            {k.value.toFixed(k.decimals)}
+            {k.suffix}
+          </span>
+          <span class:list={['cortex__delta', k.good ? 'is-good' : 'is-bad']}>{k.delta}</span>
+          <svg
+            class="cortex__spark"
+            viewBox="0 0 100 20"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <polyline
+              points={spark(i + 3, k.good)}
+              pathLength="1"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+        </div>
+      ))}
     </div>
 
     <div class="cortex__row cortex__section" data-dash-in style="--k:5">
@@ -91,35 +110,49 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
           <span class="dash-label">{d.agreementNote}</span>
         </div>
         <div class="cortex__forms" role="group" aria-label={d.agreementNote}>
-          {
-            d.forms.map((f, i) => (
-              <button type="button" class="dash-chip cortex__form" aria-pressed="true" data-cortex-form={i} style={`--c:var(--c-form-${i + 1})`}>
-                <i />
-                {f}
-              </button>
-            ))
-          }
+          {d.forms.map((f, i) => (
+            <button
+              type="button"
+              class="dash-chip cortex__form"
+              aria-pressed="true"
+              data-cortex-form={i}
+              style={`--c:var(--c-form-${i + 1})`}
+            >
+              <i />
+              {f}
+            </button>
+          ))}
         </div>
         <div class="cortex__plot" data-cortex-plot>
-          {ticks.map((t) => <span class="cortex__grid-x" style={`--t:${t}`} />)}
-          {ticks.map((t) => <span class="cortex__grid-y" style={`--t:${t}`} />)}
-          {ticks.map((t) => <span class="cortex__tick-x" style={`--t:${t}`}>{t.toFixed(2)}</span>)}
-          {ticks.map((t) => <span class="cortex__tick-y" style={`--t:${t}`}>{t.toFixed(2)}</span>)}
+          {ticks.map((t) => (
+            <span class="cortex__grid-x" style={`--t:${t}`} />
+          ))}
+          {ticks.map((t) => (
+            <span class="cortex__grid-y" style={`--t:${t}`} />
+          ))}
+          {ticks.map((t) => (
+            <span class="cortex__tick-x" style={`--t:${t}`}>
+              {t.toFixed(2)}
+            </span>
+          ))}
+          {ticks.map((t) => (
+            <span class="cortex__tick-y" style={`--t:${t}`}>
+              {t.toFixed(2)}
+            </span>
+          ))}
           <span class="cortex__band" aria-hidden="true" />
           <span class="cortex__diag" aria-hidden="true" />
           <span class="cortex__axis-y">{d.axisY}</span>
           <span class="cortex__axis-x">{d.axisX}</span>
-          {
-            points.map((p, i) => (
-              <span
-                class="cortex__pt"
-                data-form={p.form}
-                data-x={p.x.toFixed(2)}
-                data-y={p.y.toFixed(2)}
-                style={`--x:${p.x};--y:${p.y};--i:${i};--c:var(--c-form-${p.form + 1})`}
-              />
-            ))
-          }
+          {points.map((p, i) => (
+            <span
+              class="cortex__pt"
+              data-form={p.form}
+              data-x={p.x.toFixed(2)}
+              data-y={p.y.toFixed(2)}
+              style={`--x:${p.x};--y:${p.y};--i:${i};--c:var(--c-form-${p.form + 1})`}
+            />
+          ))}
           <span class="cortex__tip" data-cortex-tip hidden />
         </div>
         <p class="cortex__foot">
@@ -138,19 +171,19 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
           <span class="dash-label">{d.complexityNote}</span>
         </div>
         <div class="cortex__bars">
-          {
-            d.buckets.map((b, i) => (
-              <div class="cortex__bar-row">
-                <span class="cortex__bar-label">{b.label}</span>
-                <span class="cortex__bar">
-                  <i style={`--w:${(b.share / maxShare) * 100}%;--o:${0.35 + (b.share / maxShare) * 0.65};--n:${i}`} />
-                </span>
-                <span class="cortex__bar-count">
-                  {b.count} <em>({b.share}%)</em>
-                </span>
-              </div>
-            ))
-          }
+          {d.buckets.map((b, i) => (
+            <div class="cortex__bar-row">
+              <span class="cortex__bar-label">{b.label}</span>
+              <span class="cortex__bar">
+                <i
+                  style={`--w:${(b.share / maxShare) * 100}%;--o:${0.35 + (b.share / maxShare) * 0.65};--n:${i}`}
+                />
+              </span>
+              <span class="cortex__bar-count">
+                {b.count} <em>({b.share}%)</em>
+              </span>
+            </div>
+          ))}
         </div>
         <p class="cortex__note">{d.complexityFoot}</p>
       </div>
@@ -324,13 +357,24 @@ const maxShare = Math.max(...d.buckets.map((b) => b.share));
     pointer-events: none;
   }
   .cortex__diag {
-    background: linear-gradient(to top left, transparent calc(50% - 0.6px), var(--c-dash-muted) 50%, transparent calc(50% + 0.6px));
+    background: linear-gradient(
+      to top left,
+      transparent calc(50% - 0.6px),
+      var(--c-dash-muted) 50%,
+      transparent calc(50% + 0.6px)
+    );
     -webkit-mask: repeating-linear-gradient(45deg, #000 0 4px, transparent 4px 7px);
     mask: repeating-linear-gradient(45deg, #000 0 4px, transparent 4px 7px);
     opacity: 0.6;
   }
   .cortex__band {
-    background: linear-gradient(to top left, transparent 41%, color-mix(in srgb, var(--c-dash-blue) 9%, transparent) 41%, color-mix(in srgb, var(--c-dash-blue) 9%, transparent) 59%, transparent 59%);
+    background: linear-gradient(
+      to top left,
+      transparent 41%,
+      color-mix(in srgb, var(--c-dash-blue) 9%, transparent) 41%,
+      color-mix(in srgb, var(--c-dash-blue) 9%, transparent) 59%,
+      transparent 59%
+    );
     transition: opacity 0.8s;
   }
   .dash--cortex:global(.is-playing) .cortex__band {

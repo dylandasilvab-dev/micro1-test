@@ -23,7 +23,8 @@ export function initSmoothScroll() {
   // Anchor links glide, then the URL updates as a native jump would. The skip link
   // stays native so focus moves with it; the contact links open the dialog instead.
   document.addEventListener('click', (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+      return;
     const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!link || link.matches('.skip-link, [data-contact-open]')) return;
     const id = decodeURIComponent(link.hash.slice(1));

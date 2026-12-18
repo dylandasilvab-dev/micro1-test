@@ -21,56 +21,76 @@ const secs = d.durationSeconds % 60;
         <p class="dash-title">{d.title}</p>
       </div>
       <div class="realm__head-actions">
-        <button type="button" class="dash-btn realm__replay" data-realm-replay>↻ {d.replay}</button>
-        <span class="dash-status" data-realm-status data-running={d.running} data-done={d.done}>{d.done}</span>
+        <button type="button" class="dash-btn realm__replay" data-realm-replay>
+          ↻ {d.replay}
+        </button>
+        <span class="dash-status" data-realm-status data-running={d.running} data-done={d.done}>
+          {d.done}
+        </span>
       </div>
       <dl class="realm__meta">
-        {
-          d.meta.map((m) => (
-            <div class="dash-tile">
-              <dt class="dash-label">{m.label}</dt>
-              <dd class="dash-value">{m.value}</dd>
-            </div>
-          ))
-        }
+        {d.meta.map((m) => (
+          <div class="dash-tile">
+            <dt class="dash-label">{m.label}</dt>
+            <dd class="dash-value">{m.value}</dd>
+          </div>
+        ))}
       </dl>
     </div>
 
     <div class="dash-card realm__result" data-dash-in style="--k:1">
       <div class="realm__row">
-        <p class="realm__h">{d.result} · <span data-realm-pct>{(d.reward * 100).toFixed(1)}%</span></p>
+        <p class="realm__h">
+          {d.result} · <span data-realm-pct>{(d.reward * 100).toFixed(1)}%</span>
+        </p>
         <span class="dash-label">{d.grading}</span>
       </div>
       <div class="realm__stats">
         <div class="dash-tile">
           <span class="dash-label">{d.stats.reward}</span>
-          <span class="dash-big" data-realm-reward>{d.reward.toFixed(3)}</span>
+          <span class="dash-big" data-realm-reward>
+            {d.reward.toFixed(3)}
+          </span>
         </div>
         <div class="dash-tile">
           <span class="dash-label">{d.stats.duration}</span>
-          <span class="dash-big" data-realm-duration data-seconds={d.durationSeconds}>{mins}m {String(secs).padStart(2, '0')}s</span>
+          <span class="dash-big" data-realm-duration data-seconds={d.durationSeconds}>
+            {mins}m {String(secs).padStart(2, '0')}s
+          </span>
         </div>
         <div class="dash-tile">
           <span class="dash-label">{d.stats.calls}</span>
-          <span class="dash-big" data-realm-calls>{d.calls}</span>
+          <span class="dash-big" data-realm-calls>
+            {d.calls}
+          </span>
         </div>
         <div class="dash-tile">
           <span class="dash-label">{d.stats.status}</span>
-          <span class="dash-status realm__status-tile" data-realm-status data-running={d.running} data-done={d.done}>{d.done}</span>
+          <span
+            class="dash-status realm__status-tile"
+            data-realm-status
+            data-running={d.running}
+            data-done={d.done}
+          >
+            {d.done}
+          </span>
         </div>
         <div class="dash-tile realm__composition">
           <span class="dash-label">{d.stats.composition}</span>
           <div class="realm__bar" aria-hidden="true">
-            {d.composition.map((c, i) => <i class={`realm__seg realm__seg--${i}`} style={`--w:${(c.value / total) * (d.reward / 0.27) * 100}%`} />)}
+            {d.composition.map((c, i) => (
+              <i
+                class={`realm__seg realm__seg--${i}`}
+                style={`--w:${(c.value / total) * (d.reward / 0.27) * 100}%`}
+              />
+            ))}
           </div>
           <p class="realm__legend">
-            {
-              d.composition.map((c, i) => (
-                <span>
-                  <i class={`realm__key realm__key--${i}`} /> {c.label} {c.value.toFixed(3)}
-                </span>
-              ))
-            }
+            {d.composition.map((c, i) => (
+              <span>
+                <i class={`realm__key realm__key--${i}`} /> {c.label} {c.value.toFixed(3)}
+              </span>
+            ))}
             <span>= {d.reward.toFixed(3)}</span>
           </p>
         </div>
@@ -83,57 +103,76 @@ const secs = d.durationSeconds % 60;
           <span class="dash-label realm__file-detail">{d.file.detail}</span>
         </div>
         <div class="realm__file-actions">
-          <button type="button" class="dash-btn">{d.file.input}</button>
-          <button type="button" class="dash-btn dash-btn--blue" data-realm-done>{d.file.output}</button>
+          <button type="button" class="dash-btn">
+            {d.file.input}
+          </button>
+          <button type="button" class="dash-btn dash-btn--blue" data-realm-done>
+            {d.file.output}
+          </button>
         </div>
       </div>
     </div>
 
     <div class="dash-card realm__criteria" data-dash-in style="--k:2">
-      {
-        d.criteria.map((c, i) => (
-          <section class:list={['realm__crit', { 'is-open': i === d.criteria.length - 1 }]} data-realm-crit>
-            <button type="button" class="realm__crit-head" aria-expanded={i === d.criteria.length - 1 ? 'true' : 'false'}>
-              <span class="realm__chev" aria-hidden="true">›</span>
-              <span class="dash-chip realm__mono">{c.name.toUpperCase()}</span>
-              <span class="dash-chip">
-                {d.labels.score} <b>{c.score}</b>
+      {d.criteria.map((c, i) => (
+        <section
+          class:list={['realm__crit', { 'is-open': i === d.criteria.length - 1 }]}
+          data-realm-crit
+        >
+          <button
+            type="button"
+            class="realm__crit-head"
+            aria-expanded={i === d.criteria.length - 1 ? 'true' : 'false'}
+          >
+            <span class="realm__chev" aria-hidden="true">
+              ›
+            </span>
+            <span class="dash-chip realm__mono">{c.name.toUpperCase()}</span>
+            <span class="dash-chip">
+              {d.labels.score} <b>{c.score}</b>
+            </span>
+            <span class="dash-chip">{c.weight}</span>
+            <span class="dash-chip">
+              {d.labels.contributes} <b>{c.contributes}</b>
+            </span>
+            <span class="realm__spacer" />
+            <span class="dash-chip realm__pass">
+              <b data-realm-count={c.pass}>{c.pass.toLocaleString('en-US')}</b>&nbsp;{d.labels.pass}
+            </span>
+            <span class="dash-chip realm__fail">
+              <b data-realm-count={c.fail}>{c.fail.toLocaleString('en-US')}</b>&nbsp;{d.labels.fail}
+            </span>
+          </button>
+          <div class="realm__table" role="table">
+            <div class="realm__tr realm__tr--head" role="row">
+              <span role="columnheader" />
+              <span role="columnheader" class="dash-label">
+                {d.labels.verdict}
               </span>
-              <span class="dash-chip">{c.weight}</span>
-              <span class="dash-chip">
-                {d.labels.contributes} <b>{c.contributes}</b>
+              <span role="columnheader" class="dash-label">
+                {d.labels.weight}
               </span>
-              <span class="realm__spacer" />
-              <span class="dash-chip realm__pass">
-                <b data-realm-count={c.pass}>{c.pass.toLocaleString('en-US')}</b>&nbsp;{d.labels.pass}
+              <span role="columnheader" class="dash-label">
+                {d.labels.reasoning}
               </span>
-              <span class="dash-chip realm__fail">
-                <b data-realm-count={c.fail}>{c.fail.toLocaleString('en-US')}</b>&nbsp;{d.labels.fail}
-              </span>
-            </button>
-            <div class="realm__table" role="table">
-              <div class="realm__tr realm__tr--head" role="row">
-                <span role="columnheader" />
-                <span role="columnheader" class="dash-label">{d.labels.verdict}</span>
-                <span role="columnheader" class="dash-label">{d.labels.weight}</span>
-                <span role="columnheader" class="dash-label">{d.labels.reasoning}</span>
-              </div>
-              {c.rows.map((r, n) => (
-                <div class="realm__tr" role="row" data-realm-row style={`--n:${n}`}>
-                  <span role="cell">{r.criterion}</span>
-                  <span role="cell">
-                    <span class:list={['realm__verdict', r.pass ? 'is-pass' : 'is-fail']}>{r.pass ? 'PASS' : 'FAIL'}</span>
-                  </span>
-                  <span role="cell">{r.weight}</span>
-                  <span role="cell" class="realm__reason">
-                    {r.reasoning}
-                  </span>
-                </div>
-              ))}
             </div>
-          </section>
-        ))
-      }
+            {c.rows.map((r, n) => (
+              <div class="realm__tr" role="row" data-realm-row style={`--n:${n}`}>
+                <span role="cell">{r.criterion}</span>
+                <span role="cell">
+                  <span class:list={['realm__verdict', r.pass ? 'is-pass' : 'is-fail']}>
+                    {r.pass ? 'PASS' : 'FAIL'}
+                  </span>
+                </span>
+                <span role="cell">{r.weight}</span>
+                <span role="cell" class="realm__reason">
+                  {r.reasoning}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   </div>
 </div>

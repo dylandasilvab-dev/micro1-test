@@ -15,25 +15,38 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
 <section id="products" class="products" aria-labelledby="products-title" data-products>
   <div class="container">
     <header class="section-head">
-      <p class="mono eyebrow" data-reveal>{productsIntro.eyebrow}</p>
-      <h2 id="products-title">{productsIntro.title.map((line, i) => <span data-reveal style={`--i:${i + 1}`}>{line}</span>)}</h2>
-      <p data-reveal style="--i:3">{productsIntro.subtitle}</p>
+      <p class="mono eyebrow" data-reveal>
+        {productsIntro.eyebrow}
+      </p>
+      <h2 id="products-title">
+        {productsIntro.title.map((line, i) => (
+          <span data-reveal style={`--i:${i + 1}`}>
+            {line}
+          </span>
+        ))}
+      </h2>
+      <p data-reveal style="--i:3">
+        {productsIntro.subtitle}
+      </p>
     </header>
 
     <!-- Sticky tab bar: jump links with scroll-spy, so it also works without JS. -->
     <nav class="products__tabs" aria-label={productsIntro.eyebrow} data-product-tabs>
       <!-- The reveal sits on the pill itself: a filter on an ancestor would stop its backdrop blur. -->
       <ul data-reveal style="--i:4">
-        {
-          products.map((p, i) => (
-            <li>
-              <a href={`#product-${p.id}`} class:list={['products__tab', { 'is-active': i === 0 }]} aria-current={i === 0 ? 'true' : undefined} data-product-tab={p.id}>
-                <Image src={p.tabIcon} alt="" width={40} class="products__tab-icon" />
-                {p.name}
-              </a>
-            </li>
-          ))
-        }
+        {products.map((p, i) => (
+          <li>
+            <a
+              href={`#product-${p.id}`}
+              class:list={['products__tab', { 'is-active': i === 0 }]}
+              aria-current={i === 0 ? 'true' : undefined}
+              data-product-tab={p.id}
+            >
+              <Image src={p.tabIcon} alt="" width={40} class="products__tab-icon" />
+              {p.name}
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
 
@@ -43,50 +56,76 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
       The zero-height anchors carry the ids, because a stuck card's own position can't be scrolled to.
     -->
     <div class="products__cards" data-product-stack>
-      {
-        products.map((p) => {
-          const Dash = dashFor[p.id];
-          return (
-            <>
-              <span id={`product-${p.id}`} class="pcard-anchor" data-pcard-anchor />
-              <article class="pcard" aria-labelledby={`product-${p.id}-title`} data-product={p.id} style={`--ratio:${dashRatio[p.id]}`}>
-                <div class="pcard__frame" data-pcard-frame>
-                  <div class="pcard__bg" aria-hidden="true">
-                    <Picture src={p.background} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" quality={75} widths={[800, 1440, 2000, 2626]} sizes="100vw" loading="lazy" />
-                  </div>
-                  <div class="pcard__veil" aria-hidden="true">
-                    <Picture src={p.backgroundBlur} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" sizes="100vw" loading="lazy" />
-                  </div>
-
-                  <div class="pcard__inner">
-                    <div class="pcard__body">
-                      <p class="pcard__eyebrow" data-reveal>
-                        <Image src={p.tabIcon} alt="" width={40} class="pcard__eyebrow-icon" />
-                        <span class="mono">{p.name}</span>
-                      </p>
-                      <h3 id={`product-${p.id}-title`} class="pcard__title" data-reveal style="--i:1">
-                        {p.title.map((line) => (
-                          <span>{line}</span>
-                        ))}
-                      </h3>
-                      <p class="pcard__summary" data-reveal style="--i:2">{p.summary}</p>
-                      <a class="btn btn--dark btn--sm pcard__cta" href={p.cta.href} data-reveal style="--i:3">
-                        {p.cta.label} <Arrow />
-                      </a>
-                    </div>
-
-                    <div class="pcard__visual" data-pcard-visual>
-                      <p class="visually-hidden">{p.visualAlt}</p>
-                      <Dash />
-                    </div>
-                  </div>
-                  <div class="pcard__shade" aria-hidden="true" data-pcard-shade />
+      {products.map((p) => {
+        const Dash = dashFor[p.id];
+        return (
+          <>
+            <span id={`product-${p.id}`} class="pcard-anchor" data-pcard-anchor />
+            <article
+              class="pcard"
+              aria-labelledby={`product-${p.id}-title`}
+              data-product={p.id}
+              style={`--ratio:${dashRatio[p.id]}`}
+            >
+              <div class="pcard__frame" data-pcard-frame>
+                <div class="pcard__bg" aria-hidden="true">
+                  <Picture
+                    src={p.background}
+                    alt=""
+                    formats={['avif', 'webp']}
+                    fallbackFormat="jpg"
+                    quality={75}
+                    widths={[800, 1440, 2000, 2626]}
+                    sizes="100vw"
+                    loading="lazy"
+                  />
                 </div>
-              </article>
-            </>
-          );
-        })
-      }
+                <div class="pcard__veil" aria-hidden="true">
+                  <Picture
+                    src={p.backgroundBlur}
+                    alt=""
+                    formats={['avif', 'webp']}
+                    fallbackFormat="jpg"
+                    sizes="100vw"
+                    loading="lazy"
+                  />
+                </div>
+
+                <div class="pcard__inner">
+                  <div class="pcard__body">
+                    <p class="pcard__eyebrow" data-reveal>
+                      <Image src={p.tabIcon} alt="" width={40} class="pcard__eyebrow-icon" />
+                      <span class="mono">{p.name}</span>
+                    </p>
+                    <h3 id={`product-${p.id}-title`} class="pcard__title" data-reveal style="--i:1">
+                      {p.title.map((line) => (
+                        <span>{line}</span>
+                      ))}
+                    </h3>
+                    <p class="pcard__summary" data-reveal style="--i:2">
+                      {p.summary}
+                    </p>
+                    <a
+                      class="btn btn--dark btn--sm pcard__cta"
+                      href={p.cta.href}
+                      data-reveal
+                      style="--i:3"
+                    >
+                      {p.cta.label} <Arrow />
+                    </a>
+                  </div>
+
+                  <div class="pcard__visual" data-pcard-visual>
+                    <p class="visually-hidden">{p.visualAlt}</p>
+                    <Dash />
+                  </div>
+                </div>
+                <div class="pcard__shade" aria-hidden="true" data-pcard-shade />
+              </div>
+            </article>
+          </>
+        );
+      })}
       <div class="pcard-tail" aria-hidden="true" />
     </div>
   </div>
@@ -97,7 +136,14 @@ const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
 
   const root = document.querySelector<HTMLElement>('[data-products]');
   if (root) {
-    onNearViewport(root, () => import('../../scripts/product-stack').then(({ initProductStack }) => initProductStack(root)), '400px');
+    onNearViewport(
+      root,
+      () =>
+        import('../../scripts/product-stack').then(({ initProductStack }) =>
+          initProductStack(root),
+        ),
+      '400px',
+    );
   }
 </script>
 

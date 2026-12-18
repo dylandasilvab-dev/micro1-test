@@ -38,10 +38,13 @@ Scroll performance: the only `backdrop-filter`s are on two small pieces of glass
 | `npm install`     | Install dependencies                       |
 | `npm run dev`     | Start the dev server at `localhost:4321`   |
 | `npm run check`   | Type-check `.astro` and `.ts` files        |
+| `npm run format`  | Format everything with Prettier (`format:check` to verify) |
 | `npm run build`   | Build the static site to `./dist/`         |
 | `npm run preview` | Serve the production build locally         |
 
-Requires Node 22. Deploys on Netlify from `netlify.toml`, with no extra settings.
+Requires Node 22. Deploys on Netlify from `netlify.toml`, with no extra settings. The build also emits `404.html`, `robots.txt` and `sitemap-index.xml`, all from the `site` URL in `astro.config.mjs`, so they follow the domain when it moves to micro1.ai.
+
+Before shipping, the QA pass is: `npm run format:check`, `npm run check`, `npm run build`, Lighthouse (mobile and desktop), and a look at 375, 768 and 1440 px.
 
 ## How it's organised
 

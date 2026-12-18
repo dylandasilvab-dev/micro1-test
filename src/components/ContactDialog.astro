@@ -8,7 +8,13 @@ import { contact } from '../content/home';
   (data-netlify) and stores submissions; the honeypot field filters bots.
   Every [data-contact-open] link opens it, so the main CTA never leaves the page.
 -->
-<dialog id="contact" class="contact" aria-labelledby="contact-title" data-contact data-lenis-prevent>
+<dialog
+  id="contact"
+  class="contact"
+  aria-labelledby="contact-title"
+  data-contact
+  data-lenis-prevent
+>
   <div class="contact__panel">
     <button class="contact__close" type="button" aria-label={contact.close} data-contact-close>
       <span aria-hidden="true">×</span>
@@ -19,10 +25,19 @@ import { contact } from '../content/home';
       <p>{contact.subtitle}</p>
     </header>
 
-    <form name={contact.formName} method="POST" data-netlify="true" netlify-honeypot="bot-field" class="contact__form" data-contact-form>
+    <form
+      name={contact.formName}
+      method="POST"
+      data-netlify="true"
+      netlify-honeypot="bot-field"
+      class="contact__form"
+      data-contact-form
+    >
       <input type="hidden" name="form-name" value={contact.formName} />
       <p class="visually-hidden" aria-hidden="true">
-        <label>{contact.honeypot} <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+        <label>
+          {contact.honeypot} <input name="bot-field" tabindex="-1" autocomplete="off" />
+        </label>
       </p>
 
       <div class="contact__row">
@@ -42,7 +57,9 @@ import { contact } from '../content/home';
       <label class="contact__field">
         <span>{contact.fields.interest}</span>
         <select name="interest" required>
-          {contact.interests.map((i) => <option value={i}>{i}</option>)}
+          {contact.interests.map((i) => (
+            <option value={i}>{i}</option>
+          ))}
         </select>
       </label>
       <label class="contact__field">
@@ -50,8 +67,17 @@ import { contact } from '../content/home';
         <textarea name="message" rows="3"></textarea>
       </label>
 
-      <button class="btn btn--dark contact__submit" type="submit">{contact.submit} <Arrow /></button>
-      <p class="contact__status" role="status" aria-live="polite" data-contact-status data-success={contact.success} data-error={contact.error}></p>
+      <button class="btn btn--dark contact__submit" type="submit">
+        {contact.submit} <Arrow />
+      </button>
+      <p
+        class="contact__status"
+        role="status"
+        aria-live="polite"
+        data-contact-status
+        data-success={contact.success}
+        data-error={contact.error}
+      ></p>
     </form>
   </div>
 </dialog>
@@ -92,7 +118,9 @@ import { contact } from '../content/home';
       if (submit) submit.disabled = true;
       status.textContent = '';
       try {
-        const body = new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString();
+        const body = new URLSearchParams(
+          new FormData(form) as unknown as Record<string, string>,
+        ).toString();
         const res = await fetch('/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

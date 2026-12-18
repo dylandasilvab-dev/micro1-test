@@ -138,8 +138,16 @@ function hex(v: string, fallback: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-export function mountHeroBeam(canvas: HTMLCanvasElement, opts: { still: boolean }): HeroBeam | null {
-  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+export function mountHeroBeam(
+  canvas: HTMLCanvasElement,
+  opts: { still: boolean },
+): HeroBeam | null {
+  const gl = canvas.getContext('webgl', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+  });
   if (!gl) return null;
 
   const compile = (type: number, src: string) => {

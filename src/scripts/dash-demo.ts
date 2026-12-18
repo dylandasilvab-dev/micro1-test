@@ -33,7 +33,8 @@ const middlePoint = (root: HTMLElement) => {
   const plot = root.querySelector<HTMLElement>('[data-cortex-plot]');
   if (!plot) return null;
   const pts = [...plot.querySelectorAll<HTMLElement>('.cortex__pt:not(.is-off)')];
-  const score = (p: HTMLElement) => Math.abs(Number(p.dataset.x) - 0.62) + Math.abs(Number(p.dataset.y) - 0.6);
+  const score = (p: HTMLElement) =>
+    Math.abs(Number(p.dataset.x) - 0.62) + Math.abs(Number(p.dataset.y) - 0.6);
   return pts.sort((a, b) => score(a) - score(b))[0] ?? null;
 };
 
@@ -97,7 +98,8 @@ function demo(dash: HTMLElement, script: Script) {
     const visH = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
     const visW = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
     // On phones the dashboard is wider than the screen: what counts is the part that fits.
-    if (visH < Math.min(r.height, innerHeight) * 0.8 || visW < Math.min(r.width, innerWidth) * 0.8) return false;
+    if (visH < Math.min(r.height, innerHeight) * 0.8 || visW < Math.min(r.width, innerWidth) * 0.8)
+      return false;
     const cx = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
     const hit = document.elementFromPoint(cx, r.top + r.height / 2);
     return !!hit && dash.contains(hit);
@@ -170,7 +172,10 @@ function demo(dash: HTMLElement, script: Script) {
     for (const step of script.steps) {
       await whenInView();
       if (stopped) return;
-      const el = typeof step.target === 'string' ? dash.querySelector<HTMLElement>(step.target) : step.target(dash);
+      const el =
+        typeof step.target === 'string'
+          ? dash.querySelector<HTMLElement>(step.target)
+          : step.target(dash);
       if (!el || !reachable(el)) continue;
       moveTo(el);
       await sleep(MOVE_MS + 120);

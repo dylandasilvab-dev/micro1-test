@@ -158,9 +158,18 @@ export interface FlowScene {
 
 export function mountFlowScene(
   canvas: HTMLCanvasElement,
-  opts: { count: number; reduced: boolean; /** Phones: smaller points, lanes fanned wider. */ compact?: boolean },
+  opts: {
+    count: number;
+    reduced: boolean;
+    /** Phones: smaller points, lanes fanned wider. */ compact?: boolean;
+  },
 ): FlowScene {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: false });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    alpha: true,
+    premultipliedAlpha: false,
+  });
   const dpr = Math.min(window.devicePixelRatio, 1.5); // 1.5 keeps the additive points crisp at a third less fill than 1.75
   renderer.setPixelRatio(dpr);
 
@@ -204,7 +213,13 @@ export function mountFlowScene(
     uPixel: { value: dpr * (opts.compact ? 0.8 : 1.4) },
     uFocus: { value: -1 },
     // Phones fan the outer lanes wider (matching the lane art in Flow.astro), so the pills don't crowd.
-    uLaneY: { value: new THREE.Vector3(LANES[0].y - (opts.compact ? 0.07 : 0), LANES[1].y, LANES[2].y + (opts.compact ? 0.07 : 0)) },
+    uLaneY: {
+      value: new THREE.Vector3(
+        LANES[0].y - (opts.compact ? 0.07 : 0),
+        LANES[1].y,
+        LANES[2].y + (opts.compact ? 0.07 : 0),
+      ),
+    },
   };
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex,

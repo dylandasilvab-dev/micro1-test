@@ -8,19 +8,36 @@ import FooterWordmark from './FooterWordmark.astro';
 
 <footer class="footer" aria-labelledby="footer-title" data-footer>
   <div class="footer__scene" aria-hidden="true" data-footer-scene>
-    <Picture src={landscape} alt="" formats={['avif', 'webp']} widths={[800, 1440, 2880]} sizes="100vw" loading="lazy" />
+    <Picture
+      src={landscape}
+      alt=""
+      formats={['avif', 'webp']}
+      widths={[800, 1440, 2880]}
+      sizes="100vw"
+      loading="lazy"
+    />
   </div>
   <div class="footer__noise" aria-hidden="true"></div>
 
   <div class="container container--content footer__inner">
     <div class="footer__cta">
-      <p class="footer__eyebrow mono" data-reveal>{footer.eyebrow}</p>
-      <h2 id="footer-title" class="footer__title" data-reveal style="--i:1">{footer.title}</h2>
-      <p class="footer__sub" data-reveal style="--i:2">{footer.subtitle}</p>
+      <p class="footer__eyebrow mono" data-reveal>
+        {footer.eyebrow}
+      </p>
+      <h2 id="footer-title" class="footer__title" data-reveal style="--i:1">
+        {footer.title}
+      </h2>
+      <p class="footer__sub" data-reveal style="--i:2">
+        {footer.subtitle}
+      </p>
       <!-- Each button reveals itself (not the row), so no ancestor filter blocks the glass blur. -->
       <div class="footer__ctas btn-row">
-        <a class="btn btn--white" href={cta.talk.href} data-contact-open data-reveal style="--i:3">{cta.talk.label} <Arrow /></a>
-        <a class="btn btn--glass" href={cta.expert.href} data-reveal style="--i:3">{cta.expert.label} <Arrow dir="up-right" /></a>
+        <a class="btn btn--white" href={cta.talk.href} data-contact-open data-reveal style="--i:3">
+          {cta.talk.label} <Arrow />
+        </a>
+        <a class="btn btn--glass" href={cta.expert.href} data-reveal style="--i:3">
+          {cta.expert.label} <Arrow dir="up-right" />
+        </a>
       </div>
     </div>
 
@@ -29,40 +46,54 @@ import FooterWordmark from './FooterWordmark.astro';
         <a href="/" aria-label={`${site.name} home`}>
           <img src="/svg/logo-micro1.svg" alt="" width="86" height="18" />
         </a>
-        <address>{footer.address.map((line) => <span>{line}</span>)}</address>
+        <address>
+          {footer.address.map((line) => (
+            <span>{line}</span>
+          ))}
+        </address>
       </div>
 
-      {
-        footer.columns.map((col) => (
-          <div class="footer__col">
-            {col.map((group) => (
-              <div class="footer__group">
-                <h3 class="mono footer__heading">{group.heading}</h3>
-                <ul>
-                  {group.links.map((l) => (
-                    <li>
-                      <a href={l.href}>{l.label}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ))
-      }
+      {footer.columns.map((col) => (
+        <div class="footer__col">
+          {col.map((group) => (
+            <div class="footer__group">
+              <h3 class="mono footer__heading">{group.heading}</h3>
+              <ul>
+                {group.links.map((l) => (
+                  <li>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
 
     <div class="footer__bottom mono">
       <ul class="footer__legal">
-        {footer.legal.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        {footer.legal.map((l) => (
+          <li>
+            <a href={l.href}>{l.label}</a>
+          </li>
+        ))}
       </ul>
       <ul class="footer__social">
-        {footer.social.map((l) => <li><a href={l.href} rel="noopener" target="_blank">{l.label}</a></li>)}
+        {footer.social.map((l) => (
+          <li>
+            <a href={l.href} rel="noopener" target="_blank">
+              {l.label}
+            </a>
+          </li>
+        ))}
       </ul>
       <p>{footer.copyright}</p>
       <a class="footer__top" href="#top">
         {footer.backToTop}
-        <span class="footer__top-icon" aria-hidden="true">↑</span>
+        <span class="footer__top-icon" aria-hidden="true">
+          ↑
+        </span>
       </a>
     </div>
   </div>

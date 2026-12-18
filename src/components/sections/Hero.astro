@@ -15,8 +15,16 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
-  <pre class="hero__log hero__log--left mono" aria-hidden="true" data-typelog>{hero.logLeft.join('\n')}</pre>
-  <pre class="hero__log hero__log--right mono" aria-hidden="true" data-typelog>{hero.logRight.join('\n')}</pre>
+  <pre
+    class="hero__log hero__log--left mono"
+    aria-hidden="true"
+    data-typelog
+  >{hero.logLeft.join('\n')}</pre>
+  <pre
+    class="hero__log hero__log--right mono"
+    aria-hidden="true"
+    data-typelog
+  >{hero.logRight.join('\n')}</pre>
 
   <div class="hero__content">
     <!-- Live spectral light band behind the buttons (WebGL). The CSS gradients underneath are the no-WebGL fallback. -->
@@ -28,17 +36,29 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
       <span class="hero__line">
         {words.map((w, i) => (
           <>
-            <span class="hero__word" style={`--d:${i}`}>{w}</span>{i < words.length - 1 && ' '}
+            <span class="hero__word" style={`--d:${i}`}>
+              {w}
+            </span>
+            {i < words.length - 1 && ' '}
           </>
         ))}
       </span>
-      <span class="hero__line hero__line--accent"><span class="hero__accent">{hero.titleAccent}</span><span class="dot">.</span></span>
+      <span class="hero__line hero__line--accent">
+        <span class="hero__accent">{hero.titleAccent}</span>
+        <span class="dot">.</span>
+      </span>
     </h1>
-    <p class="hero__sub hero__in" style="--at:0.62s">{hero.subtitle}</p>
+    <p class="hero__sub hero__in" style="--at:0.62s">
+      {hero.subtitle}
+    </p>
     <!-- Each button runs the intro itself (not the row), so no ancestor filter blocks the frosted blur. -->
     <div class="hero__ctas btn-row">
-      <a class="btn btn--dark hero__in" href={cta.talk.href} data-contact-open style="--at:0.74s">{cta.talk.label} <Arrow /></a>
-      <a class="btn btn--light btn--frost hero__in" href={cta.expert.href} style="--at:0.74s">{cta.expert.label} <Arrow dir="up-right" /></a>
+      <a class="btn btn--dark hero__in" href={cta.talk.href} data-contact-open style="--at:0.74s">
+        {cta.talk.label} <Arrow />
+      </a>
+      <a class="btn btn--light btn--frost hero__in" href={cta.expert.href} style="--at:0.74s">
+        {cta.expert.label} <Arrow dir="up-right" />
+      </a>
     </div>
   </div>
 
@@ -52,29 +72,31 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
         src={mountain}
         alt="Three peaks built from thousands of small cubes, capped in blue, purple and orange: scattered data assembling into micro1's three products"
         formats={['avif', 'webp']}
-        widths={[700, 1100, 1790]}
+        widths={[700, 1100, 1400, 1790]}
         sizes="(max-width: 48rem) 150vw, min(1400px, 97vw)"
         loading="eager"
       />
     </div>
     <!-- One pill per peak: names the product it stands for and jumps to it. -->
     <ul class="hero__peaks" aria-label={hero.peaksLabel}>
-      {
-        products.map((p) => (
-          <li class="hero__peak" style={`--px:${peakAt[p.id].x}%;--py:${peakAt[p.id].y}%;--hue:${peakAt[p.id].hue}`} data-hero-peak>
-            <span class="hero__peak-stem" aria-hidden="true" />
-            <a class="hero__peak-pill" href={`#product-${p.id}`}>
-              <Image src={p.tabIcon} alt="" width={40} class="hero__peak-icon" />
-              <span class="hero__peak-text">
-                <span class="hero__peak-name">{p.name}</span>
-                <span class="hero__peak-hint">
-                  <span class="mono">{p.flowHint}</span>
-                </span>
+      {products.map((p) => (
+        <li
+          class="hero__peak"
+          style={`--px:${peakAt[p.id].x}%;--py:${peakAt[p.id].y}%;--hue:${peakAt[p.id].hue}`}
+          data-hero-peak
+        >
+          <span class="hero__peak-stem" aria-hidden="true" />
+          <a class="hero__peak-pill" href={`#product-${p.id}`}>
+            <Image src={p.tabIcon} alt="" width={40} class="hero__peak-icon" />
+            <span class="hero__peak-text">
+              <span class="hero__peak-name">{p.name}</span>
+              <span class="hero__peak-hint">
+                <span class="mono">{p.flowHint}</span>
               </span>
-            </a>
-          </li>
-        ))
-      }
+            </span>
+          </a>
+        </li>
+      ))}
     </ul>
   </div>
   <!-- Covers the whole hero, not just the stage, so the range can scatter across the screen on scroll. -->
@@ -97,12 +119,20 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
   if (beamCanvas && supportsWebGL()) {
     import('../../scripts/hero-beam')
       .then(({ mountHeroBeam }) => {
-        if (mountHeroBeam(beamCanvas, { still: prefersReducedMotion() })) beamCanvas.parentElement?.classList.add('is-live');
+        if (mountHeroBeam(beamCanvas, { still: prefersReducedMotion() }))
+          beamCanvas.parentElement?.classList.add('is-live');
       })
       .catch(() => {});
   }
 
-  if (hero && stage && canvas && root.classList.contains('has-3d') && supportsWebGL() && !prefersReducedMotion()) {
+  if (
+    hero &&
+    stage &&
+    canvas &&
+    root.classList.contains('has-3d') &&
+    supportsWebGL() &&
+    !prefersReducedMotion()
+  ) {
     // If the scene is not up within 6s (slow device or network), show the poster in the
     // meantime, but keep loading: when the scene is ready it takes over again. It is never
     // dropped for the poster once it is running, wherever the visitor has scrolled.
@@ -124,12 +154,21 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
         })
         .catch(fallback);
     const whenIdle = () =>
-      'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300);
+      'requestIdleCallback' in window
+        ? requestIdleCallback(start, { timeout: 1500 })
+        : setTimeout(start, 300);
     onNearViewport(stage, () => {
       if (document.readyState === 'complete') whenIdle();
       else addEventListener('load', whenIdle, { once: true });
     });
-  } else if (hero && stage && canvas && supportsWebGL() && !prefersReducedMotion() && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+  } else if (
+    hero &&
+    stage &&
+    canvas &&
+    supportsWebGL() &&
+    !prefersReducedMotion() &&
+    !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+  ) {
     // Phones and tablets: the poster is the hero on load (fast first paint), and the live
     // range takes over on the first scroll or touch, already built, so it disperses on
     // scroll as it does on desktop. Nothing extra loads for a visitor who never scrolls.
@@ -148,7 +187,9 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
         })
         .catch(() => {});
     };
-    ['scroll', 'touchstart', 'pointerdown'].forEach((t) => addEventListener(t, go, { passive: true }));
+    ['scroll', 'touchstart', 'pointerdown'].forEach((t) =>
+      addEventListener(t, go, { passive: true }),
+    );
   } else {
     fallback();
   }
@@ -164,7 +205,6 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
     padding-top: clamp(8.5rem, 4rem + 9vw, 12.25rem);
     padding-bottom: clamp(1.5rem, 3vw, 2.75rem);
   }
-
 
   .hero__log {
     position: absolute;
@@ -208,9 +248,21 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
     /* Fallback without WebGL: the same spectrum as soft gradients. */
     background:
       linear-gradient(180deg, transparent 49.6%, var(--c-white) 50%, transparent 50.4%),
-      radial-gradient(ellipse 34% 16% at 26% 49%, color-mix(in srgb, var(--c-beam-blue) 55%, transparent), transparent 70%),
-      radial-gradient(ellipse 40% 22% at 76% 52%, color-mix(in srgb, var(--c-peach) 70%, transparent), transparent 70%),
-      radial-gradient(ellipse 30% 12% at 60% 50%, color-mix(in srgb, var(--c-lavender) 60%, transparent), transparent 70%);
+      radial-gradient(
+        ellipse 34% 16% at 26% 49%,
+        color-mix(in srgb, var(--c-beam-blue) 55%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 40% 22% at 76% 52%,
+        color-mix(in srgb, var(--c-peach) 70%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 30% 12% at 60% 50%,
+        color-mix(in srgb, var(--c-lavender) 60%, transparent),
+        transparent 70%
+      );
     filter: blur(6px);
   }
   .hero__beam.is-live {

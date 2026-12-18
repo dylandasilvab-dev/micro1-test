@@ -9,12 +9,26 @@ import { nav, cta, site } from '../content/home';
     </a>
     <nav aria-label="Primary" class="nav__links-wrap">
       <ul class="nav__links" id="nav-links">
-        {nav.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        {nav.links.map((l) => (
+          <li>
+            <a href={l.href}>{l.label}</a>
+          </li>
+        ))}
       </ul>
     </nav>
-    <a class="btn btn--white nav__cta" href={cta.talk.href} data-contact-open>{cta.talk.label}</a>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu" data-nav-toggle>
-      <span></span><span></span>
+    <a class="btn btn--white nav__cta" href={cta.talk.href} data-contact-open>
+      {cta.talk.label}
+    </a>
+    <button
+      class="nav__toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="nav-links"
+      aria-label="Menu"
+      data-nav-toggle
+    >
+      <span></span>
+      <span></span>
     </button>
   </div>
 </header>
@@ -165,7 +179,9 @@ import { nav, cta, site } from '../content/home';
       toggle.setAttribute('aria-expanded', String(open));
     };
     toggle.addEventListener('click', () => setOpen(!navEl.hasAttribute('data-open')));
-    navEl.querySelectorAll('.nav__links a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    navEl
+      .querySelectorAll('.nav__links a')
+      .forEach((a) => a.addEventListener('click', () => setOpen(false)));
     document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
   }
 </script>

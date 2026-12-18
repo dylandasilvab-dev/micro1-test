@@ -27,10 +27,19 @@ const lidar = Array.from({ length: 110 }, () => {
   return { x, y, inside };
 });
 /* Points projected onto the camera image when "LiDAR projection" is on. */
-const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y: 0.55 + rand() * 0.4 }));
+const projected = Array.from({ length: 60 }, () => ({
+  x: 0.28 + rand() * 0.5,
+  y: 0.55 + rand() * 0.4,
+}));
 ---
 
-<div class="dash dash--robotics" data-dash="robotics" role="group" aria-label={d.title} data-frames={d.frames}>
+<div
+  class="dash dash--robotics"
+  data-dash="robotics"
+  role="group"
+  aria-label={d.title}
+  data-frames={d.frames}
+>
   <div class="dash__ui">
     <div class="dash-card robo__head" data-dash-in style="--k:0">
       <div>
@@ -38,22 +47,36 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
         <p class="dash-title">{d.title}</p>
       </div>
       <div class="robo__tabs" role="group">
-        {
-          d.tabs.map((t, i) => (
-            <button type="button" class:list={['robo__tab', { 'is-active': i === 0 }]} aria-pressed={i === 0 ? 'true' : 'false'} data-robo-tab>
-              {t}
-            </button>
-          ))
-        }
+        {d.tabs.map((t, i) => (
+          <button
+            type="button"
+            class:list={['robo__tab', { 'is-active': i === 0 }]}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            data-robo-tab
+          >
+            {t}
+          </button>
+        ))}
       </div>
     </div>
 
     <div class="robo__controls" data-dash-in style="--k:1">
       <div class="dash-card robo__group">
-        <button type="button" class="dash-btn dash-btn--dark robo__play" data-robo-play data-play={d.play} data-pause={d.pause}>
-          <span class="robo__play-icon" aria-hidden="true">▶</span> <span data-robo-play-label>{d.play}</span>
+        <button
+          type="button"
+          class="dash-btn dash-btn--dark robo__play"
+          data-robo-play
+          data-play={d.play}
+          data-pause={d.pause}
+        >
+          <span class="robo__play-icon" aria-hidden="true">
+            ▶
+          </span>{' '}
+          <span data-robo-play-label>{d.play}</span>
         </button>
-        <button type="button" class="dash-btn" data-robo-flag aria-pressed="false">{d.flag}</button>
+        <button type="button" class="dash-btn" data-robo-flag aria-pressed="false">
+          {d.flag}
+        </button>
       </div>
       <div class="dash-card robo__group robo__selects">
         <span>
@@ -66,9 +89,15 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
         </span>
       </div>
       <div class="dash-card robo__group robo__timeline">
-        <button type="button" class="dash-btn" data-robo-step="-1">{d.prev}</button>
-        <button type="button" class="dash-btn" data-robo-step="1">{d.next}</button>
-        <span class="robo__track" aria-hidden="true"><i data-robo-progress /></span>
+        <button type="button" class="dash-btn" data-robo-step="-1">
+          {d.prev}
+        </button>
+        <button type="button" class="dash-btn" data-robo-step="1">
+          {d.next}
+        </button>
+        <span class="robo__track" aria-hidden="true">
+          <i data-robo-progress />
+        </span>
         <span class="robo__frame">
           {d.frame} <b data-robo-frame>22</b>
         </span>
@@ -76,14 +105,18 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
     </div>
 
     <div class="robo__toggles" data-dash-in style="--k:2">
-      {
-        d.toggles.map((t, i) => (
-          <button type="button" class="dash-card robo__toggle" role="switch" aria-checked={i < 2 ? 'true' : 'false'} data-robo-toggle={i}>
-            <i aria-hidden="true" />
-            {t}
-          </button>
-        ))
-      }
+      {d.toggles.map((t, i) => (
+        <button
+          type="button"
+          class="dash-card robo__toggle"
+          role="switch"
+          aria-checked={i < 2 ? 'true' : 'false'}
+          data-robo-toggle={i}
+        >
+          <i aria-hidden="true" />
+          {t}
+        </button>
+      ))}
     </div>
 
     <div class="robo__views">
@@ -100,10 +133,22 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
           </span>
         </div>
         <div class="robo__camera" data-robo-camera>
-          <Image src={robotCamera} alt={d.cameraAlt} widths={[480, 760, 1120]} sizes="(max-width: 64rem) 60vw, 420px" loading="lazy" class="robo__img" />
+          <Image
+            src={robotCamera}
+            alt={d.cameraAlt}
+            widths={[480, 760, 1120]}
+            sizes="(max-width: 64rem) 60vw, 420px"
+            loading="lazy"
+            class="robo__img"
+          />
           <div class="robo__overlay robo__overlay--box" data-robo-layer="0">
             <span class="robo__bbox" />
-            <svg class="robo__skeleton" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <svg
+              class="robo__skeleton"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
               <polyline points="38,36 46,48 52,58 58,52 62,62" />
               <circle cx="38" cy="36" r="1.4" />
               <circle cx="46" cy="48" r="1.4" />
@@ -113,7 +158,9 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
             </svg>
           </div>
           <div class="robo__overlay" data-robo-layer="2" hidden>
-            {projected.map((p) => <i class="robo__proj" style={`--x:${p.x};--y:${p.y}`} />)}
+            {projected.map((p) => (
+              <i class="robo__proj" style={`--x:${p.x};--y:${p.y}`} />
+            ))}
           </div>
           <div class="robo__overlay" data-robo-layer="3" hidden>
             <span class="robo__cuboid2d" />
@@ -129,21 +176,31 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
               {d.space.meta} <span data-robo-frame>22</span> · {d.space.cleared}
             </span>
           </div>
-          <button type="button" class="dash-btn" data-robo-reset>{d.space.reset}</button>
+          <button type="button" class="dash-btn" data-robo-reset>
+            {d.space.reset}
+          </button>
         </div>
         <div class="robo__space" data-robo-space data-view="3">
           <div class="robo__views-pick" role="group">
-            {
-              d.views.map((v, i) => (
-                <button type="button" class:list={['robo__vbtn', { 'is-active': i === 3 }]} aria-pressed={i === 3 ? 'true' : 'false'} data-robo-view={i}>
-                  {v}
-                </button>
-              ))
-            }
+            {d.views.map((v, i) => (
+              <button
+                type="button"
+                class:list={['robo__vbtn', { 'is-active': i === 3 }]}
+                aria-pressed={i === 3 ? 'true' : 'false'}
+                data-robo-view={i}
+              >
+                {v}
+              </button>
+            ))}
           </div>
           <div class="robo__stage">
             <div class="robo__plane">
-              {lidar.map((p) => <i class:list={['robo__pt', { 'is-in': p.inside }]} style={`--x:${p.x};--y:${p.y}`} />)}
+              {lidar.map((p) => (
+                <i
+                  class:list={['robo__pt', { 'is-in': p.inside }]}
+                  style={`--x:${p.x};--y:${p.y}`}
+                />
+              ))}
               <span class="robo__target">{d.target}</span>
               <div class="robo__cube" data-robo-layer="1">
                 <span class="robo__f robo__f--top" />
@@ -160,9 +217,18 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
             {d.grasp.label}
           </p>
           <div class="robo__lidar">
-            <p>{d.lidar.map((l) => <span>{l}</span>)}</p>
+            <p>
+              {d.lidar.map((l) => (
+                <span>{l}</span>
+              ))}
+            </p>
             <p class="robo__legend">
-              {d.legend.map((l, i) => <span><i class={`robo__dot robo__dot--${i}`} />{l}</span>)}
+              {d.legend.map((l, i) => (
+                <span>
+                  <i class={`robo__dot robo__dot--${i}`} />
+                  {l}
+                </span>
+              ))}
             </p>
           </div>
         </div>
@@ -172,7 +238,9 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
     <div class="robo__pairs" data-dash-in style="--k:5">
       <div class="dash-card robo__pair">
         <span class="dash-label">{d.pairing.title}</span>
-        <span class="dash-chip"><i class="robo__dot robo__dot--1" /> {d.pairing.item}</span>
+        <span class="dash-chip">
+          <i class="robo__dot robo__dot--1" /> {d.pairing.item}
+        </span>
       </div>
       <div class="dash-card robo__pair">
         <span class="dash-label">{d.only2d.title}</span>
