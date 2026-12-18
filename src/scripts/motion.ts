@@ -30,7 +30,8 @@ function reveals() {
 function typeLogs() {
   document.querySelectorAll<HTMLElement>('[data-typelog]').forEach((pre, n) => {
     pre.classList.add('is-typing');
-    if (reduced) return;
+    // Hidden logs (narrow screens) are left as they are: no per-frame text updates for nothing.
+    if (reduced || !pre.offsetParent) return;
     const full = pre.textContent ?? '';
     const cps = 42; // characters per second
     const start = performance.now() + 250 + n * 200;

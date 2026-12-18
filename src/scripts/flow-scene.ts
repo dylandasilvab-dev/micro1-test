@@ -16,6 +16,7 @@
  * clock and the scroll progress, so the CPU does no per-particle work.
  */
 import * as THREE from 'three';
+import { adaptivePixelRatio } from './quality';
 
 export type Lane = 'realm' | 'cortex' | 'robotics';
 
@@ -232,6 +233,11 @@ export function mountFlowScene(
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();
+  // Slower GPUs step the pixel ratio down rather than drop frames; point sizes follow it.
+  const quality = adaptivePixelRatio(renderer, (ratio) => {
+    uniforms.uPixel.value = ratio * (opts.compact ? 0.8 : 1.4);
+    resize();
+  });
 
   const pointer = { x: 0, tx: 0 };
   const onPointer = (e: PointerEvent) => {
@@ -244,12 +250,14 @@ export function mountFlowScene(
   let raf = 0;
   let running = false;
   function frame(now: number) {
-    elapsed += Math.min((now - (last || now)) / 1000, 0.1);
+    const dt = Math.min((now - (last || now)) / 1000, 0.1);
+    elapsed += dt;
     last = now;
     uniforms.uTime.value = elapsed;
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     points.rotation.y = pointer.x * 0.05;
     renderer.render(scene, camera);
+    quality(dt);
     if (running) raf = requestAnimationFrame(frame);
   }
 

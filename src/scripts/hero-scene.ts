@@ -19,6 +19,7 @@
  */
 import * as THREE from 'three';
 import { token } from './lazy';
+import { adaptivePixelRatio } from './quality';
 
 interface Peak {
   /** Which product pill labels this peak (index into the pills), if any. */
@@ -475,6 +476,8 @@ export function mountHeroScene(
   ro.observe(canvas);
   ro.observe(opts.frame);
   resize();
+  // Slower GPUs step the pixel ratio down rather than drop frames.
+  const quality = adaptivePixelRatio(renderer, resize);
 
 
   /** 0 until the stage is fully in view, 1 once it has mostly scrolled past. */
@@ -554,6 +557,7 @@ export function mountHeroScene(
 
     layoutDrifters(t);
     renderer.render(scene, camera);
+    quality(dt);
     if (running) raf = requestAnimationFrame(frame);
   }
 

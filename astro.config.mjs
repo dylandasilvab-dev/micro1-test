@@ -5,4 +5,7 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   // Used for canonical and Open Graph URLs. Swap for the production domain.
   site: process.env.URL ?? 'https://micro1-homepage-concept.netlify.app',
+  // One page, ~16 kB of CSS: inlining it saves the render-blocking stylesheet request,
+  // so the first paint doesn't wait on a second round trip.
+  build: { inlineStylesheets: 'always' },
 });

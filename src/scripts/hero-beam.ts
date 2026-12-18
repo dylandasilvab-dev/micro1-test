@@ -4,7 +4,7 @@
  * Why it exists: it is the brand's spectrum as live light rather than a flat
  * image. It is a fine thread behind the buttons that opens wide and tall to the
  * edges, and its arms swing slowly up and down like a ribbon in a current. A
- * fibrous, grainy texture drifts through it, and a quiet white core splits into
+ * soft fibrous structure drifts through it, and a quiet white core splits into
  * two braiding filaments. It pulls the eye to the calls to action. The cursor
  * nudges the highlight.
  *
@@ -88,7 +88,6 @@ void main() {
   // Fibrous streaks running along the beam, drifting slowly outward.
   float drift = t * 0.06 * sx;
   float fib = fbm(vec2(x * 2.2 - drift, dy * 5.5 + t * 0.05));
-  float fine = noise(vec2(x * 38.0 - t * 0.4 * sx, dy * 46.0));
 
   // Soft body and a brighter inner sheet.
   float body = exp(-dy * dy * 1.5);
@@ -114,17 +113,14 @@ void main() {
   float sweepX = sin(t * 0.23) * 0.75 + uPointer * 0.25;
   float sweep = exp(-pow((x - sweepX) * 2.2, 2.0));
 
-  float a = body * (0.5 + 0.6 * fib) * (0.84 + 0.16 * fine);
+  float a = body * (0.5 + 0.6 * fib) * 0.92;
   a = min(1.0, a * 0.95 + inner * 0.28 + sweep * inner * 0.25);
   // Whiter toward the core, saturated toward the edges of the band.
   col = mix(col, vec3(1.0), inner * 0.18 + core * 0.85);
   a = max(a, core * (0.55 + 0.3 * sweep));
 
-  // Texture: fine grain and faint streaks along the band, like light through gauze.
-  float grain = hash(floor(gl_FragCoord.xy));
-  float streak = 0.5 + 0.5 * sin(dy * 64.0 + fib * 9.0);
-  a *= (0.8 + 0.4 * grain) * (0.88 + 0.12 * streak);
-  col *= 0.95 + 0.1 * grain;
+  // No grain or streak texture: drawn below full resolution, it read as pixelation.
+  a *= 0.94;
 
   // Fade out at the far edges and open from the centre on load.
   a = clamp(a, 0.0, 1.0) * smoothstep(1.0, 0.6, abs(y)) * smoothstep(uOpen * 1.15, uOpen * 1.15 - 0.35, ax);
@@ -181,8 +177,8 @@ export function mountHeroBeam(canvas: HTMLCanvasElement, opts: { still: boolean 
   gl.uniform3fv(u('uRose'), hex(css.getPropertyValue('--c-beam-rose'), '#ee93c4'));
   gl.uniform3fv(u('uAmber'), hex(css.getPropertyValue('--c-beam-amber'), '#f4a865'));
 
-  // The band is soft, so it renders below full resolution; wide screens get a little more
-  // so the grain texture stays fine.
+  // The band is soft (no fine texture), so it renders below full resolution and the
+  // browser's smooth upscale keeps it clean.
   const scale = window.matchMedia('(min-width: 64rem)').matches ? 0.75 : 0.5;
   function resize() {
     const w = Math.max(1, Math.round(canvas.clientWidth * scale));
@@ -231,13 +227,20 @@ export function mountHeroBeam(canvas: HTMLCanvasElement, opts: { still: boolean 
   let running = false;
   const start = performance.now();
 
+  // Touch screens draw the band at 30 fps: it moves slowly, so it looks the same and
+  // costs the phone's GPU (and battery) half as much.
+  const minGap = window.matchMedia('(pointer: coarse)').matches ? 1000 / 30 - 2 : 0;
+  let drawn = 0;
   function frame(now: number) {
     elapsed += Math.min((now - (last || now)) / 1000, 0.1);
     last = now;
     pointer += (pointerTarget - pointer) * 0.04;
-    // Opens out from the centre over the first 1.6s.
-    const k = Math.min(1, (now - start) / 1600);
-    draw(elapsed + 4, 1 - Math.pow(1 - k, 3));
+    if (now - drawn >= minGap) {
+      drawn = now;
+      // Opens out from the centre over the first 1.6s.
+      const k = Math.min(1, (now - start) / 1600);
+      draw(elapsed + 4, 1 - Math.pow(1 - k, 3));
+    }
     if (running) raf = requestAnimationFrame(frame);
   }
 
