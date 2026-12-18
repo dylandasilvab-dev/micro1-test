@@ -29,6 +29,9 @@ const lasers = [
   { d: 'M0.109042 361.072C324.122 330.572 494.178 175.672 623.984 175.672', hue: 'realm', dur: 6.6, delay: 7.3 },
 ] as const;
 const laserColor = { realm: 'var(--c-realm)', cortex: 'var(--c-cortex)', orange: 'var(--c-orange)' } as const;
+/* Where each laser meets the Draft gate, as % of the stage height: the path's last y,
+   mapped through the lasers SVG box (top 4.49%, height 90.93% of the stage, 364.421 units). */
+const laserHitY = (d: string) => 4.49 + (90.93 * Number(d.trim().split(/[ ,C]/).pop())) / 364.421;
 /* Where each product pill sits on its lane, and its tilt. */
 const pills: Record<string, { x: number; y: number; rotate: number }> = {
   realm: { x: 81.85, y: 9, rotate: -11.04 },
@@ -59,6 +62,15 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
           ))
         }
       </svg>
+      {
+        lasers.map((l) => (
+          <span
+            class="flow__hit"
+            style={`--c:${laserColor[l.hue]};--dur:${l.dur}s;--delay:${l.delay}s;--y:${laserHitY(l.d).toFixed(2)}%`}
+            aria-hidden="true"
+          />
+        ))
+      }
       <div class="flow__gate-band" data-flow-band><img src="/svg/strands-gate.svg" alt="" width="242" height="56" /></div>
       {
         lanes.map((l) => (
@@ -309,8 +321,50 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     stroke-linecap: round;
     --peak: 0.22;
   }
-  :global(.flow.is-onscreen.is-flowing) .flow__laser {
+  :global(.flow.is-onscreen.is-flowing) :is(.flow__laser, .flow__hit) {
     animation-play-state: running;
+  }
+  /* As each laser reaches the Draft gate, the gate takes its colour for a moment: a soft
+     bloom where it lands and the gate line lighting up around it. Same duration and delay
+     as its laser, and the flash sits at 43% of the cycle, the moment the head arrives
+     (it travels 1.3 path lengths over 55%). Opacity and scale only, so it stays on the GPU. */
+  .flow__hit {
+    position: absolute;
+    left: 43.06%;
+    top: var(--y);
+    width: 4.5rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 50%, transparent), transparent);
+    translate: -50% -50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: flow-hit var(--dur) linear var(--delay) infinite paused;
+  }
+  .flow__hit::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 0.75px);
+    top: -45%;
+    width: 1.5px;
+    height: 190%;
+    background: linear-gradient(180deg, transparent, var(--c), transparent);
+  }
+  @keyframes flow-hit {
+    0%,
+    40% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    43.5% {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    62%,
+    100% {
+      opacity: 0;
+      transform: scale(1.2);
+    }
   }
   @keyframes laser {
     0% {

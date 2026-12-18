@@ -79,10 +79,10 @@ void main() {
   float wave = 0.62 * sin(x * 2.0 - t * 0.85)
              + 0.3 * sin(x * 3.9 + t * 0.63 + 1.3)
              + 0.42 * sin(t * 0.42 + sx * 1.7);
-  float c = -0.03 * x + (0.008 + 0.24 * env) * wave * 0.85;
+  float c = -0.03 * x + (0.008 + 0.21 * env) * wave * 0.85;
 
-  // Thin behind the buttons, opening wide and tall toward the edges.
-  float w = mix(0.028, 0.78, pow(env, 1.35)) * (1.0 + 0.18 * sin(x * 2.6 - t * 0.7) + 0.08 * sin(t * 0.5));
+  // Thin behind the buttons, opening toward the edges (between the round-2 0.48 and round-3 0.78 spread).
+  float w = mix(0.028, 0.6, pow(env, 1.3)) * (1.0 + 0.18 * sin(x * 2.6 - t * 0.7) + 0.08 * sin(t * 0.5));
   float dy = (y - c) / w;
 
   // Fibrous streaks running along the beam, drifting slowly outward.
