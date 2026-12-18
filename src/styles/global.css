@@ -25,7 +25,7 @@
   --c-bar-track: #e4e6f5;
   --c-bar-strong: linear-gradient(90deg, #6b85ff, #0330e8);
   --c-bar-soft: linear-gradient(90deg, #b8c4ff, #738cfa);
-  --c-voxel: #9a9ca4;
+  --c-voxel: #aeb0b8;
   --c-error: #b42318;
 
   /* The spectrum: peach → lavender → sky. Used for the beam, dots and accents. */
@@ -293,14 +293,77 @@ h3 {
   font-size: var(--fs-small);
 }
 
-/* Elements revealed by GSAP start hidden only when JS is running. */
+/*
+ * Motion language (after octolane.com): things rise into place out of a soft
+ * blur. Elements marked [data-reveal] start hidden only when JS is running,
+ * and src/scripts/motion.ts adds .is-in as they enter the viewport.
+ * --i staggers siblings that enter together.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(16px);
+  }
+  55% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    scale: 1.06;
+  }
+  55% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    scale: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(24px);
 }
+/* Typed logs stay hidden until the script takes over, so they never flash. */
+.js [data-typelog]:not(.is-typing) {
+  visibility: hidden;
+}
+.js [data-reveal].is-in {
+  animation: rise-in 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.js [data-reveal='settle'].is-in {
+  animation-name: settle-in;
+  animation-duration: 1.2s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] {
     opacity: 1;
-    transform: none;
+  }
+  .js [data-reveal].is-in {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
   }
 }

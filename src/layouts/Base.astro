@@ -46,8 +46,12 @@ const ogImage = new URL('/og.jpg', base);
     })} />
 
     <script is:inline>
-      // Lets CSS hide reveal targets only when JS will animate them in.
-      document.documentElement.classList.add('js');
+      // Lets CSS hide reveal targets only when JS will animate them in, and
+      // keeps the hero poster hidden when the 3D mountain is going to build.
+      (function (d) {
+        d.classList.add('js');
+        if (window.WebGLRenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('has-3d');
+      })(document.documentElement);
     </script>
   </head>
   <body>

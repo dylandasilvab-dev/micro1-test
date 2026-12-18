@@ -6,23 +6,25 @@ import { products, productsIntro } from '../../content/home';
 <section id="products" class="products" aria-labelledby="products-title" data-products>
   <div class="container">
     <header class="section-head">
-      <p class="mono eyebrow">{productsIntro.eyebrow}</p>
-      <h2 id="products-title">{productsIntro.title.map((line) => <span>{line}</span>)}</h2>
-      <p>{productsIntro.subtitle}</p>
+      <p class="mono eyebrow" data-reveal>{productsIntro.eyebrow}</p>
+      <h2 id="products-title">{productsIntro.title.map((line, i) => <span data-reveal style={`--i:${i + 1}`}>{line}</span>)}</h2>
+      <p data-reveal style="--i:3">{productsIntro.subtitle}</p>
     </header>
 
     <!-- Sticky tab bar: jump links with scroll-spy, so it also works without JS. -->
-    <nav class="products__tabs" aria-label={productsIntro.eyebrow} data-product-tabs>
+    <nav class="products__tabs" aria-label={productsIntro.eyebrow} data-product-tabs data-reveal style="--i:4">
       <ul>
         {
           products.map((p, i) => (
             <li>
               <a href={`#product-${p.id}`} class:list={['products__tab', { 'is-active': i === 0 }]} aria-current={i === 0 ? 'true' : undefined} data-product-tab={p.id}>
-                {p.tabIcon ? (
-                  <img src={p.tabIcon} alt="" width="16" height="16" class="products__tab-icon" />
-                ) : (
-                  <Image src={p.icon} alt="" width={40} class="products__tab-icon products__tab-icon--png" />
-                )}
+                <span class="products__tab-ring" aria-hidden="true">
+                  {p.tabIcon ? (
+                    <img src={p.tabIcon} alt="" width="16" height="16" class="products__tab-icon" />
+                  ) : (
+                    <Image src={p.icon} alt="" width={40} class="products__tab-icon products__tab-icon--png" />
+                  )}
+                </span>
                 {p.name}
               </a>
             </li>
@@ -41,22 +43,22 @@ import { products, productsIntro } from '../../content/home';
             <div class="pcard__veil" aria-hidden="true" />
 
             <div class="pcard__body">
-              <p class="pcard__eyebrow">
+              <p class="pcard__eyebrow" data-reveal>
                 <Image src={p.icon} alt="" width={40} class="pcard__eyebrow-icon" />
                 <span class="mono">{p.name}</span>
               </p>
-              <h3 id={`product-${p.id}-title`} class="pcard__title">
+              <h3 id={`product-${p.id}-title`} class="pcard__title" data-reveal style="--i:1">
                 {p.title.map((line) => (
                   <span>{line}</span>
                 ))}
               </h3>
-              <p class="pcard__summary">{p.summary}</p>
-              <a class="btn btn--dark btn--sm pcard__cta" href={p.cta.href}>
+              <p class="pcard__summary" data-reveal style="--i:2">{p.summary}</p>
+              <a class="btn btn--dark btn--sm pcard__cta" href={p.cta.href} data-reveal style="--i:3">
                 {p.cta.label} <span class="arrow" aria-hidden="true">→</span>
               </a>
             </div>
 
-            <figure class="pcard__visual" data-product-visual>
+            <figure class="pcard__visual" data-product-visual data-reveal="settle" style="--i:2">
               <Picture
                 src={p.visual}
                 alt={p.visualAlt}
@@ -123,14 +125,32 @@ import { products, productsIntro } from '../../content/home';
     background: var(--c-ink);
     color: #fff;
   }
+  /* Ring around the icon fills as you read through that product's card. */
+  .products__tab-ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-left: -4px;
+  }
+  .products__tab.is-active .products__tab-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(#fff calc(var(--p, 0) * 1turn), rgb(255 255 255 / 0.22) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+  }
   .products__tab-icon {
     width: 16px;
     height: 16px;
     image-rendering: pixelated;
   }
   .products__tab-icon--png {
-    width: 17px;
-    height: 20px;
+    width: 14px;
+    height: 16px;
     object-fit: contain;
     image-rendering: auto;
   }

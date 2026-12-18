@@ -26,8 +26,8 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
   <div class="flow__noise" aria-hidden="true"></div>
 
   <header class="flow__head">
-    <h2 id="flow-title" class="flow__title">{flow.title}<span class="dot">.</span></h2>
-    <p class="flow__sub">{flow.subtitle}</p>
+    <h2 id="flow-title" class="flow__title" data-reveal>{flow.title}<span class="dot">.</span></h2>
+    <p class="flow__sub" data-reveal style="--i:1">{flow.subtitle}</p>
   </header>
 
   <div class="flow__stage" data-flow-stage>
@@ -74,7 +74,7 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     </ul>
   </div>
 
-  <footer class="flow__foot">
+  <footer class="flow__foot" data-reveal>
     <p>{flow.footnote}</p>
     <a class="flow__link" href={flow.link.href}>{flow.link.label} <span aria-hidden="true">→</span></a>
   </footer>

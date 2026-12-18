@@ -6,7 +6,7 @@ const corners = ['tl', 'tr', 'bl', 'br'] as const;
 
 <section class="logos" aria-labelledby="logos-title" data-logos>
   <div class="container container--content">
-    <h2 id="logos-title" class="logos__label mono eyebrow">{logos.label}</h2>
+    <h2 id="logos-title" class="logos__label mono eyebrow" data-reveal>{logos.label}</h2>
 
     <div class="logos__frame">
       {corners.map((c) => <img class={`logos__plus logos__plus--${c}`} src="/svg/plus.svg" alt="" width="9" height="9" aria-hidden="true" />)}
@@ -15,8 +15,8 @@ const corners = ['tl', 'tr', 'bl', 'br'] as const;
       <div class="logos__viewport">
         <ul class="logos__track">
           {
-            logos.items.map((l) => (
-              <li class="logos__cell" data-logo>
+            logos.items.map((l, i) => (
+              <li class="logos__cell" data-logo data-reveal style={`--i:${i + 1}`}>
                 <img src={l.src} alt={l.name} width={l.width} height={l.height} loading="lazy" decoding="async" />
               </li>
             ))

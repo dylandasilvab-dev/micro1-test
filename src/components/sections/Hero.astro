@@ -3,6 +3,8 @@ import { Picture } from 'astro:assets';
 import { hero, cta } from '../../content/home';
 import beam from '../../assets/images/hero-beam.png';
 import mountain from '../../assets/images/hero-mountain.png';
+
+const words = hero.title.split(' ');
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
@@ -17,11 +19,17 @@ import mountain from '../../assets/images/hero-mountain.png';
     </div>
 
     <h1 id="hero-title" class="hero__title">
-      <span class="hero__line" data-hero-line>{hero.title}</span>
-      <span class="hero__line" data-hero-line><span class="hero__accent">{hero.titleAccent}</span><span class="dot">.</span></span>
+      <span class="hero__line">
+        {words.map((w, i) => (
+          <>
+            <span class="hero__word" style={`--d:${i}`}>{w}</span>{i < words.length - 1 && ' '}
+          </>
+        ))}
+      </span>
+      <span class="hero__line hero__line--accent"><span class="hero__accent">{hero.titleAccent}</span><span class="dot">.</span></span>
     </h1>
-    <p class="hero__sub" data-hero-fade>{hero.subtitle}</p>
-    <div class="hero__ctas" data-hero-fade>
+    <p class="hero__sub hero__in" style="--at:0.62s">{hero.subtitle}</p>
+    <div class="hero__ctas hero__in" style="--at:0.74s">
       <a class="btn btn--dark" href={cta.talk.href} data-contact-open>{cta.talk.label} <span class="arrow" aria-hidden="true">→</span></a>
       <a class="btn btn--light" href={cta.expert.href}>{cta.expert.label} <span class="arrow arrow--diag" aria-hidden="true">↗</span></a>
     </div>
@@ -39,12 +47,55 @@ import mountain from '../../assets/images/hero-mountain.png';
         formats={['avif', 'webp']}
         widths={[700, 1100, 1792]}
         sizes="(max-width: 48rem) 150vw, min(1400px, 97vw)"
-        priority
+        loading="eager"
       />
     </div>
     <canvas class="hero__canvas" aria-hidden="true" data-hero-canvas></canvas>
   </div>
 </section>
+
+<script>
+  import { onNearViewport, prefersReducedMotion, supportsWebGL } from '../../scripts/lazy';
+
+  // The poster is the LCP image and the fallback. Three.js only loads once the
+  // page is idle, and only with WebGL and without a reduced-motion preference.
+  const root = document.documentElement;
+  const stage = document.querySelector<HTMLElement>('[data-hero-stage]');
+  const canvas = stage?.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  const fallback = () => root.classList.remove('has-3d');
+
+  if (stage && canvas && root.classList.contains('has-3d') && supportsWebGL() && !prefersReducedMotion()) {
+    // If the scene is not up within 6s (slow device or network), keep the poster.
+    let gaveUp = false;
+    const timer = window.setTimeout(() => {
+      gaveUp = true;
+      fallback();
+    }, 6000);
+
+    const start = () =>
+      import('../../scripts/hero-scene')
+        .then(({ mountHeroScene }) => {
+          if (gaveUp) return;
+          const scene = mountHeroScene(canvas, {
+            coarse: window.matchMedia('(max-width: 48rem), (pointer: coarse)').matches,
+            onReady: () => {
+              if (gaveUp) return scene.dispose();
+              clearTimeout(timer);
+              stage.classList.add('is-live');
+            },
+          });
+        })
+        .catch(fallback);
+    const whenIdle = () =>
+      'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300);
+    onNearViewport(stage, () => {
+      if (document.readyState === 'complete') whenIdle();
+      else addEventListener('load', whenIdle, { once: true });
+    });
+  } else {
+    fallback();
+  }
+</script>
 
 <style>
   .hero {
@@ -175,13 +226,58 @@ import mountain from '../../assets/images/hero-mountain.png';
   }
   .hero__canvas {
     opacity: 0;
-    transition: opacity 0.8s var(--ease-out);
+    transition: opacity 0.4s var(--ease-out);
+  }
+  /* While the 3D scene is expected, the poster stays hidden: the cubes build
+     the mountain themselves. If 3D fails, .has-3d is removed and it fades in. */
+  :global(.has-3d) .hero__poster {
+    opacity: 0;
+    animation: none;
   }
   .hero__stage:global(.is-live) .hero__canvas {
     opacity: 1;
   }
   .hero__stage:global(.is-live) .hero__poster {
     opacity: 0;
+  }
+
+  /* --- Intro (pure CSS, so it starts with first paint) ------------------ */
+  .hero__word {
+    display: inline-block;
+    animation: rise-in 0.9s var(--ease-out) both;
+    animation-delay: calc(0.12s + var(--d) * 70ms);
+  }
+  .hero__line--accent,
+  .hero__in {
+    animation: rise-in 1s var(--ease-out) both;
+    animation-delay: var(--at, 0.42s);
+  }
+  .hero__beam {
+    animation: beam-in 1.8s var(--ease-out) 0.3s both;
+  }
+  .hero__beam :global(picture) {
+    animation: beam-breathe 7s ease-in-out 2.1s infinite alternate;
+  }
+  .hero__poster {
+    animation: settle-in 1.6s var(--ease-out) 0.5s both;
+  }
+  /* The beam opens out from the centre through a soft-edged mask. */
+  .hero__beam {
+    -webkit-mask: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent) center / 300% 100% no-repeat;
+    mask: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent) center / 300% 100% no-repeat;
+  }
+  @keyframes beam-in {
+    from {
+      opacity: 0;
+      -webkit-mask-size: 30% 100%;
+      mask-size: 30% 100%;
+    }
+  }
+  @keyframes beam-breathe {
+    to {
+      transform: scaleX(1.08) scaleY(0.9);
+      opacity: 0.82;
+    }
   }
 
   @media (max-width: 68rem) {

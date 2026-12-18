@@ -28,6 +28,14 @@ import { nav, cta, site } from '../content/home';
     translate: -50% 0;
     width: max-content;
     max-width: calc(100vw - 2rem);
+    animation: nav-in 0.9s var(--ease-out) 0.85s both;
+  }
+  @keyframes nav-in {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+      transform: translateY(-12px);
+    }
   }
   .nav__pill {
     position: relative;
