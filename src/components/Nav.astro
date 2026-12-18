@@ -12,7 +12,7 @@ import { nav, cta, site } from '../content/home';
         {nav.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
       </ul>
     </nav>
-    <a class="nav__cta" href={cta.talk.href} data-contact-open>{cta.talk.label}</a>
+    <a class="btn btn--white nav__cta" href={cta.talk.href} data-contact-open>{cta.talk.label}</a>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu" data-nav-toggle>
       <span></span><span></span>
     </button>
@@ -68,10 +68,13 @@ import { nav, cta, site } from '../content/home';
   .nav__links a:hover {
     color: #fff;
   }
+  /* Sized for the nav pill; the hover is the shared .btn spring. */
   .nav__cta {
     display: inline-flex;
     align-items: center;
+    min-height: 0;
     height: 36px;
+    border: 0;
     padding: 0 1rem;
     border-radius: var(--radius-pill);
     background: #fff;
@@ -80,10 +83,6 @@ import { nav, cta, site } from '../content/home';
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
-    transition: transform 0.3s var(--ease-out);
-  }
-  .nav__cta:hover {
-    transform: scale(1.03);
   }
   .nav__toggle {
     display: none;

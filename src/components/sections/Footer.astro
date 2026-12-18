@@ -17,9 +17,10 @@ import FooterWordmark from './FooterWordmark.astro';
       <p class="footer__eyebrow mono" data-reveal>{footer.eyebrow}</p>
       <h2 id="footer-title" class="footer__title" data-reveal style="--i:1">{footer.title}</h2>
       <p class="footer__sub" data-reveal style="--i:2">{footer.subtitle}</p>
-      <div class="footer__ctas btn-row" data-reveal style="--i:3">
-        <a class="btn btn--white" href={cta.talk.href} data-contact-open>{cta.talk.label} <Arrow /></a>
-        <a class="btn btn--glass" href={cta.expert.href}>{cta.expert.label} <Arrow dir="up-right" /></a>
+      <!-- Each button reveals itself (not the row), so no ancestor filter blocks the glass blur. -->
+      <div class="footer__ctas btn-row">
+        <a class="btn btn--white" href={cta.talk.href} data-contact-open data-reveal style="--i:3">{cta.talk.label} <Arrow /></a>
+        <a class="btn btn--glass" href={cta.expert.href} data-reveal style="--i:3">{cta.expert.label} <Arrow dir="up-right" /></a>
       </div>
     </div>
 
@@ -198,8 +199,9 @@ import FooterWordmark from './FooterWordmark.astro';
     flex-direction: column;
     gap: 0.6rem;
   }
-  /* Hover: every link brightens to white and draws a hairline underline from the left. */
-  .footer a {
+  /* Hover: every link brightens to white and draws a hairline underline from the left.
+     Buttons keep the site-wide .btn hover, so they are left out. */
+  .footer a:not(.btn) {
     text-decoration: none;
     transition:
       color 0.25s var(--ease-out),

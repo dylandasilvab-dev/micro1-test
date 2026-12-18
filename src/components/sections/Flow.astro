@@ -76,7 +76,11 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
       {
         lanes.map((l) => (
           <div class="flow__lane" style={`--top:${l.top}%;--h:${l.height}%;--bleed:${l.bleedY}%`} data-flow-lane={l.id}>
-            <img src={`/svg/lane-${l.id}.svg`} alt="" width="649" height="197" loading="lazy" />
+            {/* Phones get a third of the strands, so the dashes stay apart at the smaller size. */}
+            <picture>
+              <source media="(max-width: 48rem)" srcset={`/svg/lane-${l.id}-m.svg`} />
+              <img src={`/svg/lane-${l.id}.svg`} alt="" width="649" height="197" loading="lazy" />
+            </picture>
           </div>
         ))
       }
@@ -594,8 +598,8 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     /* The gate lines run well above and below the diagram, and each name sits on the part
        above it, so no name crosses the stream. */
     .flow__gate {
-      top: -15%;
-      height: 128%;
+      top: -6%;
+      height: 112%;
       padding-left: 4px;
       font-size: 0.6875rem;
     }

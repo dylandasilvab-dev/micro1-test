@@ -70,7 +70,7 @@
   --fs-display: clamp(2.875rem, 1.2rem + 5.4vw, 6rem); /* 96px at 1440 */
   /* Phones: sized by the visible height (toolbars included), so the hero's copy and
      buttons always fit above the fold. */
-  --fs-display-phone: clamp(2.125rem, 6.4svh, 2.875rem);
+  --fs-display-phone: clamp(2.125rem, min(6.4svh, 10.6vw), 2.875rem);
   --fs-h2: clamp(2.375rem, 1.5rem + 2.9vw, 4rem); /* 64px at 1440 */
   --fs-footer: clamp(2.75rem, 1.4rem + 4.6vw, 5.5rem); /* 88px at 1440 */
   --fs-card: clamp(1.875rem, 1.4rem + 1.2vw, 2.5rem); /* 40px at 1440 */
@@ -368,6 +368,15 @@ h6 {
 }
 .btn--white:hover {
   box-shadow: 0 16px 36px -12px rgb(255 255 255 / 0.4);
+}
+/* Frosted light button: the light band behind the hero shows through, softened. */
+.btn--frost {
+  background: color-mix(in srgb, var(--c-white) 58%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+}
+.btn--frost:hover {
+  background: color-mix(in srgb, var(--c-white) 74%, transparent);
 }
 .btn--glass {
   background: rgb(255 255 255 / 0.06);
