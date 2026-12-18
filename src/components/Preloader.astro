@@ -1,0 +1,103 @@
+---
+/**
+ * First-visit intro, about a second: the micro1 wordmark wipes in like a scan, its
+ * closing dot lands as a datapoint in the brand spectrum, then the whole cover rises
+ * and dissolves into the hero, whose own intro is already playing underneath.
+ *
+ * It costs nothing to load: inline SVG and CSS only, no script and no image. It never
+ * blocks the page (pointer-events: none, removed when its animation ends), it shows once
+ * per browser session (see the inline script in Base.astro), and reduced motion skips it.
+ */
+import logoRaw from '../assets/svg/logo-micro1.svg?raw';
+
+// The wordmark's paths, with the closing dot split off so it can move on its own.
+const paths = [...logoRaw.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((m) => m[1]);
+const dot = paths.pop();
+---
+
+<div class="preload" aria-hidden="true">
+  <svg class="preload__mark" viewBox="0 0 86.26 18" width="130" height="27">
+    <defs>
+      <linearGradient id="preload-spectrum" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" style="stop-color: var(--c-beam-blue)"></stop>
+        <stop offset="0.55" style="stop-color: var(--c-beam-rose)"></stop>
+        <stop offset="1" style="stop-color: var(--c-beam-amber)"></stop>
+      </linearGradient>
+    </defs>
+    <g class="preload__letters">
+      {paths.map((d) => (
+        <path d={d} />
+      ))}
+    </g>
+    <path class="preload__dot" d={dot} />
+  </svg>
+</div>
+
+<style>
+  .preload {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    pointer-events: none;
+    animation: preload-out 0.36s var(--ease-out) 0.75s forwards;
+  }
+  .preload__mark {
+    overflow: visible;
+    animation: preload-mark-out 0.36s var(--ease-out) 0.75s forwards;
+  }
+  /* The letters scan in from the left, sharpening as they go. */
+  .preload__letters {
+    fill: currentColor;
+    clip-path: inset(0 100% 0 0);
+    animation: preload-scan 0.5s var(--ease-out) 0.05s forwards;
+  }
+  /* The dot lands last, on a spring, in the spectrum of the hero's light band. */
+  .preload__dot {
+    fill: url(#preload-spectrum);
+    transform-box: fill-box;
+    transform-origin: center;
+    scale: 0;
+    animation: preload-dot 0.4s var(--ease-spring) 0.3s forwards;
+  }
+  @keyframes preload-scan {
+    from {
+      clip-path: inset(0 100% 0 0);
+      filter: blur(3px);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+      filter: blur(0);
+    }
+  }
+  @keyframes preload-dot {
+    to {
+      scale: 1;
+    }
+  }
+  @keyframes preload-mark-out {
+    to {
+      translate: 0 -10px;
+      filter: blur(6px);
+      opacity: 0;
+    }
+  }
+  @keyframes preload-out {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  /* Seen this session, or the visitor asked for less motion: no intro at all. */
+  :global(.intro-seen) .preload {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .preload {
+      display: none;
+    }
+  }
+</style>
