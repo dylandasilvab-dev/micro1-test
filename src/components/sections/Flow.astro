@@ -48,7 +48,7 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     <ol class="flow__gates" aria-label="The four gates every datapoint passes">
       {
         flow.stages.map((s, i) => (
-          <li class:list={['flow__gate', { 'is-solid': gates[i].solid }]} style={`--x:${gates[i].x}%`} data-flow-gate>
+          <li class:list={['flow__gate', { 'is-solid': gates[i].solid }]} style={`--x:${gates[i].x}%;--n:${i}`} data-flow-gate>
             <span class="flow__gate-name">{s.name}</span>
             <span class="flow__gate-role">{s.role}</span>
           </li>
@@ -79,6 +79,78 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     <a class="flow__link" href={flow.link.href}>{flow.link.label} <span aria-hidden="true">→</span></a>
   </footer>
 </section>
+
+<script>
+  import { onNearViewport, prefersReducedMotion, supportsWebGL } from '../../scripts/lazy';
+  import type { Lane } from '../../scripts/flow-scene';
+
+  // Scroll-driven build of the flow diagram, plus the 3D datapoint stream.
+  // Loaded only as the section approaches; nothing here blocks first paint.
+  const section = document.querySelector<HTMLElement>('[data-flow]');
+  const stage = section?.querySelector<HTMLElement>('[data-flow-stage]');
+  const canvas = section?.querySelector<HTMLCanvasElement>('[data-flow-canvas]');
+  const reduced = prefersReducedMotion();
+
+  if (section && stage && canvas) {
+    onNearViewport(
+      section,
+      async () => {
+        const webgl = supportsWebGL();
+        const [{ gsap }, { ScrollTrigger }, sceneModule] = await Promise.all([
+          import('gsap'),
+          import('gsap/ScrollTrigger'),
+          webgl ? import('../../scripts/flow-scene') : Promise.resolve(null),
+        ]);
+        gsap.registerPlugin(ScrollTrigger);
+
+        const scene = sceneModule?.mountFlowScene(canvas, {
+          count: window.matchMedia('(max-width: 48rem)').matches ? 1000 : 2600,
+          reduced,
+        });
+
+        // Hovering or focusing a product pill brings its lane forward.
+        section.querySelectorAll<HTMLElement>('[data-flow-pill]').forEach((pill) => {
+          const lane = pill.dataset.flowPill as Lane;
+          const on = () => scene?.focus(lane);
+          const off = () => scene?.focus(null);
+          pill.addEventListener('pointerenter', on);
+          pill.addEventListener('pointerleave', off);
+          pill.addEventListener('focusin', on);
+          pill.addEventListener('focusout', off);
+        });
+
+        if (reduced) return;
+
+        const q = <T extends Element>(sel: string) => gsap.utils.toArray<T>(sel, section);
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: stage,
+            start: 'top 85%',
+            end: 'center 40%',
+            scrub: 0.6,
+            onUpdate: (st) => scene?.setReveal(Math.min(1, st.progress * 1.15)),
+          },
+        });
+        // Strands draw in left to right, then the gate band, the gates, the lanes and the pills.
+        tl.fromTo(q('[data-flow-strands], [data-flow-dots]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4 })
+          .fromTo(q('[data-flow-band]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.18 }, 0.34)
+          .fromTo(q('[data-flow-gate]'), { autoAlpha: 0, y: 14, filter: 'blur(4px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', stagger: 0.05, duration: 0.12 }, 0.36)
+          .fromTo(q('[data-flow-lane]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', stagger: 0.04, duration: 0.3 }, 0.52)
+          .fromTo(q('[data-flow-pill]'), { autoAlpha: 0, xPercent: -30, scale: 0.9 }, { autoAlpha: 1, xPercent: 0, scale: 1, stagger: 0.05, duration: 0.16 }, 0.74);
+
+        // Gates pulse in sequence once the diagram is built, like data passing through.
+        ScrollTrigger.create({
+          trigger: stage,
+          start: 'center 60%',
+          once: true,
+          onEnter: () => section.classList.add('is-flowing'),
+        });
+      },
+      '600px',
+    );
+  }
+</script>
 
 <style>
   .flow {
@@ -201,6 +273,35 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
   }
   .flow__gate.is-solid {
     border-left-color: #fff;
+  }
+  /* A light pulse runs down each gate in turn: Draft, Decide, Check, Sign off. */
+  .flow__gate::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 0;
+    width: 1px;
+    height: 30%;
+    background: linear-gradient(180deg, transparent, #fff, transparent);
+    opacity: 0;
+  }
+  .flow:global(.is-flowing) .flow__gate::before {
+    animation: gate-pulse 2.8s var(--ease-out) infinite;
+    animation-delay: calc(var(--n) * 0.35s);
+  }
+  @keyframes gate-pulse {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    15% {
+      opacity: 1;
+    }
+    45%,
+    100% {
+      opacity: 0;
+      transform: translateY(240%);
+    }
   }
   .flow__gate-name {
     display: block;
