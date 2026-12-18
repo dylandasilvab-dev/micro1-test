@@ -1,34 +1,202 @@
 ---
-import { hero } from '../../content/home';
+import { Picture } from 'astro:assets';
+import { hero, cta } from '../../content/home';
+import beam from '../../assets/images/hero-beam.png';
+import mountain from '../../assets/images/hero-mountain.png';
 ---
 
-<!-- Stub: structure and copy only. Final layout, styling and the 3D scene follow the final Figma design. -->
-<section class="hero" aria-labelledby="hero-title">
-  <div class="container">
-    <h1 id="hero-title">{hero.title.map((line) => <span>{line}</span>)}</h1>
-    <p>{hero.subtitle}</p>
-    <div class="hero__ctas">
-      <a class="btn btn--primary" href={hero.primaryCta.href}>{hero.primaryCta.label}</a>
-      <a class="btn btn--ghost" href={hero.secondaryCta.href}>{hero.secondaryCta.label}</a>
+<section class="hero" aria-labelledby="hero-title" data-hero>
+  <div class="hero__grid" aria-hidden="true"></div>
+
+  <pre class="hero__log hero__log--left mono" aria-hidden="true" data-typelog>{hero.logLeft.join('\n')}</pre>
+  <pre class="hero__log hero__log--right mono" aria-hidden="true" data-typelog>{hero.logRight.join('\n')}</pre>
+
+  <div class="hero__content">
+    <div class="hero__beam" aria-hidden="true" data-hero-beam>
+      <Picture src={beam} alt="" formats={['avif', 'webp']} widths={[900, 1440, 2172]} sizes="max(100vw, 900px)" priority />
     </div>
-    <ul class="hero__chips" aria-label="What the data lab produces">
-      {hero.chips.map((c) => <li><span class="mono">{c.eyebrow}</span> {c.value}</li>)}
-    </ul>
+
+    <h1 id="hero-title" class="hero__title">
+      <span class="hero__line" data-hero-line>{hero.title}</span>
+      <span class="hero__line" data-hero-line><span class="hero__accent">{hero.titleAccent}</span><span class="dot">.</span></span>
+    </h1>
+    <p class="hero__sub" data-hero-fade>{hero.subtitle}</p>
+    <div class="hero__ctas" data-hero-fade>
+      <a class="btn btn--dark" href={cta.talk.href} data-contact-open>{cta.talk.label} <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn--light" href={cta.expert.href}>{cta.expert.label} <span class="arrow arrow--diag" aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <!--
+    The voxel mountain. The image is the static, LCP-safe version; the
+    Three.js scene mounts on top of it and fades it out once it is ready.
+  -->
+  <div class="hero__stage" data-hero-stage>
+    <div class="hero__poster" data-hero-poster>
+      <Picture
+        src={mountain}
+        alt="A mountain built from thousands of small cubes: scattered data points assembling into structure"
+        formats={['avif', 'webp']}
+        widths={[700, 1100, 1792]}
+        sizes="(max-width: 48rem) 150vw, min(1400px, 97vw)"
+        priority
+      />
+    </div>
+    <canvas class="hero__canvas" aria-hidden="true" data-hero-canvas></canvas>
   </div>
 </section>
 
 <style>
   .hero {
-    padding-block: 10rem var(--space-section);
+    position: relative;
+    isolation: isolate;
+    /* Opaque so the poster's darken blend has a backdrop inside the isolated group. */
+    background: var(--c-bg);
+    overflow: clip;
+    padding-top: clamp(8.5rem, 4rem + 9vw, 12.25rem);
+    padding-bottom: clamp(1.5rem, 3vw, 2.75rem);
   }
-  h1 span {
-    display: block;
+
+  /* Fine white hairline grid over the light background. */
+  .hero__grid {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.9) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.9) 1px, transparent 1px);
+    background-size: 80px 80px;
+    background-position: center top;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
+  }
+
+  .hero__log {
+    position: absolute;
+    top: 260px;
+    margin: 0;
+    font-size: var(--fs-mono);
+    line-height: 1.9;
+    letter-spacing: 0.03em;
+    color: var(--c-muted);
+    white-space: pre;
+  }
+  .hero__log--left {
+    left: clamp(1.5rem, 3.9vw, 3.5rem);
+  }
+  .hero__log--right {
+    right: clamp(1.5rem, 3.9vw, 3.5rem);
+    text-align: right;
+  }
+
+  .hero__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(46.75rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  /* The spectrum beam sits behind the copy, centred on the buttons. */
+  .hero__beam {
+    position: absolute;
+    left: 50%;
+    bottom: -37px;
+    z-index: -1;
+    width: max(100vw, 900px);
+    aspect-ratio: 3 / 1;
+    translate: -50% 50%;
+    pointer-events: none;
+  }
+  .hero__beam :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hero__title {
     font-size: var(--fs-display);
+    line-height: 0.95;
+    letter-spacing: var(--tracking-display);
+    color: #000;
   }
+  .hero__line {
+    display: block;
+  }
+  .hero__line + .hero__line {
+    margin-top: 0.125em;
+  }
+  .hero__accent {
+    background: linear-gradient(244deg, #000 27%, #cacaca 107%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero__sub {
+    max-width: 30.5rem;
+    margin-top: 2.3rem;
+    color: var(--c-ink-72);
+    line-height: 1.7;
+  }
+
   .hero__ctas {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.75rem;
-    margin-top: 2rem;
+    margin-top: 2.5rem;
+  }
+
+  .hero__stage {
+    position: relative;
+    width: min(87.5rem, 97vw);
+    aspect-ratio: 1399 / 642;
+    margin: -15px auto 0;
+  }
+  .hero__poster,
+  .hero__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hero__poster {
+    mix-blend-mode: darken;
+    transition: opacity 0.8s var(--ease-out);
+  }
+  .hero__poster :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  .hero__canvas {
+    opacity: 0;
+    transition: opacity 0.8s var(--ease-out);
+  }
+  .hero__stage:global(.is-live) .hero__canvas {
+    opacity: 1;
+  }
+  .hero__stage:global(.is-live) .hero__poster {
+    opacity: 0;
+  }
+
+  @media (max-width: 68rem) {
+    .hero__log {
+      display: none;
+    }
+  }
+  @media (max-width: 48rem) {
+    .hero__stage {
+      width: 150vw;
+      margin-left: -25vw;
+      margin-top: 1rem;
+    }
+    .hero__beam {
+      bottom: -20px;
+    }
   }
 </style>

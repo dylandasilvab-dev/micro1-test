@@ -1,29 +1,258 @@
 ---
-import { products } from '../../content/home';
+import { Image, Picture } from 'astro:assets';
+import { products, productsIntro } from '../../content/home';
 ---
 
-<!-- Stub: becomes a tabbed product showcase; visuals exported from Figma. -->
-<section id="products" class="section" aria-label="Products">
-  <div class="container products">
-    {
-      products.map((p) => (
-        <article id={`product-${p.id}`}>
-          <h3>{p.name}</h3>
-          <p>{p.summary}</p>
-          <a class="btn btn--primary" href={p.cta.href}>{p.cta.label}</a>
-        </article>
-      ))
-    }
+<section id="products" class="products" aria-labelledby="products-title" data-products>
+  <div class="container">
+    <header class="section-head">
+      <p class="mono eyebrow">{productsIntro.eyebrow}</p>
+      <h2 id="products-title">{productsIntro.title.map((line) => <span>{line}</span>)}</h2>
+      <p>{productsIntro.subtitle}</p>
+    </header>
+
+    <!-- Sticky tab bar: jump links with scroll-spy, so it also works without JS. -->
+    <nav class="products__tabs" aria-label={productsIntro.eyebrow} data-product-tabs>
+      <ul>
+        {
+          products.map((p, i) => (
+            <li>
+              <a href={`#product-${p.id}`} class:list={['products__tab', { 'is-active': i === 0 }]} aria-current={i === 0 ? 'true' : undefined} data-product-tab={p.id}>
+                {p.tabIcon ? (
+                  <img src={p.tabIcon} alt="" width="16" height="16" class="products__tab-icon" />
+                ) : (
+                  <Image src={p.icon} alt="" width={40} class="products__tab-icon products__tab-icon--png" />
+                )}
+                {p.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="products__cards">
+      {
+        products.map((p) => (
+          <article id={`product-${p.id}`} class="pcard" aria-labelledby={`product-${p.id}-title`} data-product={p.id}>
+            <div class="pcard__bg" aria-hidden="true">
+              <Picture src={p.background} alt="" formats={['avif', 'webp']} widths={[700, 1100, 1648]} sizes="(max-width: 82rem) 100vw, 82rem" loading="lazy" />
+            </div>
+            <div class="pcard__veil" aria-hidden="true" />
+
+            <div class="pcard__body">
+              <p class="pcard__eyebrow">
+                <Image src={p.icon} alt="" width={40} class="pcard__eyebrow-icon" />
+                <span class="mono">{p.name}</span>
+              </p>
+              <h3 id={`product-${p.id}-title`} class="pcard__title">
+                {p.title.map((line) => (
+                  <span>{line}</span>
+                ))}
+              </h3>
+              <p class="pcard__summary">{p.summary}</p>
+              <a class="btn btn--dark btn--sm pcard__cta" href={p.cta.href}>
+                {p.cta.label} <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+
+            <figure class="pcard__visual" data-product-visual>
+              <Picture
+                src={p.visual}
+                alt={p.visualAlt}
+                formats={['avif', 'webp']}
+                widths={[600, 900, 1400]}
+                sizes="(max-width: 64rem) 92vw, 777px"
+                loading="lazy"
+              />
+            </figure>
+          </article>
+        ))
+      }
+    </div>
   </div>
 </section>
 
 <style>
   .products {
-    display: grid;
-    gap: 3rem;
+    padding-block: clamp(4rem, 8vw, 7.5rem) var(--space-section);
   }
-  h3 {
-    font-size: var(--fs-h3);
+
+  /* Tabs */
+  .products__tabs {
+    position: sticky;
+    top: calc(var(--nav-top) + var(--nav-h) + 0.75rem);
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(2.5rem, 4.5vw, 4rem);
+    pointer-events: none;
+  }
+  .products__tabs ul {
+    display: flex;
+    gap: 0.25rem;
+    padding: 6px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 0.86);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px -20px rgb(30 40 90 / 0.35);
+    pointer-events: auto;
+  }
+  .products__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.625rem 1.125rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-btn);
     font-weight: 500;
+    line-height: 1;
+    color: var(--c-ink-62);
+    text-decoration: none;
+    transition:
+      background-color 0.35s var(--ease-out),
+      color 0.35s var(--ease-out);
+  }
+  .products__tab:hover {
+    color: var(--c-ink);
+  }
+  .products__tab.is-active {
+    background: var(--c-ink);
+    color: #fff;
+  }
+  .products__tab-icon {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+  }
+  .products__tab-icon--png {
+    width: 17px;
+    height: 20px;
+    object-fit: contain;
+    image-rendering: auto;
+  }
+
+  /* Cards */
+  .products__cards {
+    display: grid;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  .pcard {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 24.5rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(2rem, 6vw, 7.6rem);
+    min-height: min(47.5rem, 58vw);
+    padding: clamp(1.5rem, 4.2vw, 3.45rem);
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-card);
+    scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 5rem);
+  }
+  .pcard__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .pcard__bg :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Soft frosted wash behind the copy so it reads on any background. */
+  .pcard__veil {
+    position: absolute;
+    inset: 0 31% 0 0;
+    z-index: -1;
+    -webkit-backdrop-filter: blur(3.6px);
+    backdrop-filter: blur(3.6px);
+    mask-image: linear-gradient(90deg, #000 55%, transparent);
+  }
+
+  .pcard__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.2rem;
+  }
+  .pcard__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+    border-radius: var(--radius-pill);
+    background: rgb(10 11 14 / 0.5);
+    color: #fff;
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);
+  }
+  .pcard__eyebrow :global(.pcard__eyebrow-icon) {
+    width: 22px;
+    height: auto;
+  }
+  .pcard__title {
+    font-size: var(--fs-card);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .pcard__title span {
+    display: block;
+  }
+  .pcard__summary {
+    max-width: 20.625rem;
+    color: var(--c-ink-66);
+  }
+  .pcard__cta {
+    margin-top: 0.15rem;
+  }
+
+  .pcard__visual {
+    margin: 0;
+    justify-self: end;
+    width: min(100%, 48.5rem);
+    border-radius: 13.5px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 0.6px rgb(0 0 0 / 0.06),
+      0 1.2px 2.5px rgb(0 0 0 / 0.03),
+      0 37px 74px -37px rgb(30 40 90 / 0.35);
+    transform-origin: 30% 0;
+  }
+  .pcard__visual :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Tablet and phone: copy above, dashboard below and bleeding off the edge. */
+  @media (max-width: 63.99rem) {
+    .pcard {
+      grid-template-columns: 1fr;
+      min-height: 0;
+      padding-bottom: 0;
+    }
+    .pcard__veil {
+      inset: 0;
+      mask-image: none;
+    }
+    .pcard__visual {
+      justify-self: start;
+      width: 118%;
+      max-width: none;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .products__tab {
+      padding-inline: 0.8rem;
+      font-size: var(--fs-small);
+    }
   }
 </style>

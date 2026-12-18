@@ -1,30 +1,318 @@
 ---
+import { Image } from 'astro:assets';
 import { flow, products } from '../../content/home';
+
+/* Stage geometry from the Figma "strands" frame (1449 × 400), as percentages. */
+const gates = [
+  { x: 43.06, solid: false },
+  { x: 48.59, solid: false },
+  { x: 54.11, solid: true },
+  { x: 59.49, solid: false },
+];
+const lanes = [
+  { id: 'realm', top: 13, height: 43.84, bleedY: 6.06 },
+  { id: 'cortex', top: 43.41, height: 13.71, bleedY: 19.38 },
+  { id: 'robotics', top: 42.91, height: 43.34, bleedY: 6.13 },
+] as const;
+/* Where each product pill sits on its lane, and its tilt. */
+const pills: Record<string, { x: number; y: number; rotate: number }> = {
+  realm: { x: 81.85, y: 9, rotate: -11.04 },
+  cortex: { x: 82.4, y: 38.5, rotate: 0 },
+  robotics: { x: 81.86, y: 72.5, rotate: 10.32 },
+};
 ---
 
-<!-- Stub: the scroll-driven 3D flow scene mounts here once the design is final. -->
-<section id="flow" class="section flow" aria-labelledby="flow-title">
-  <div class="container">
-    <h2 id="flow-title">{flow.title}</h2>
-    <p>{flow.subtitle}</p>
-    <ol class="flow__stages">
-      {flow.stages.map((s) => <li><strong>{s.name}</strong> <span class="mono">{s.role}</span></li>)}
+<section id="flow" class="flow" aria-labelledby="flow-title" data-flow>
+  <div class="flow__noise" aria-hidden="true"></div>
+
+  <header class="flow__head">
+    <h2 id="flow-title" class="flow__title">{flow.title}<span class="dot">.</span></h2>
+    <p class="flow__sub">{flow.subtitle}</p>
+  </header>
+
+  <div class="flow__stage" data-flow-stage>
+    <div class="flow__art" aria-hidden="true">
+      <img class="flow__strands" src="/svg/strands-left.svg" alt="" width="624" height="364" data-flow-strands />
+      <img class="flow__dots" src="/svg/strands-dots.svg" alt="" width="311" height="267" data-flow-dots />
+      <div class="flow__gate-band" data-flow-band><img src="/svg/strands-gate.svg" alt="" width="242" height="56" /></div>
+      {
+        lanes.map((l) => (
+          <div class="flow__lane" style={`--top:${l.top}%;--h:${l.height}%;--bleed:${l.bleedY}%`} data-flow-lane={l.id}>
+            <img src={`/svg/lane-${l.id}.svg`} alt="" width="649" height="197" loading="lazy" />
+          </div>
+        ))
+      }
+      <canvas class="flow__canvas" data-flow-canvas></canvas>
+    </div>
+
+    <ol class="flow__gates" aria-label="The four gates every datapoint passes">
+      {
+        flow.stages.map((s, i) => (
+          <li class:list={['flow__gate', { 'is-solid': gates[i].solid }]} style={`--x:${gates[i].x}%`} data-flow-gate>
+            <span class="flow__gate-name">{s.name}</span>
+            <span class="flow__gate-role">{s.role}</span>
+          </li>
+        ))
+      }
     </ol>
-    <p class="mono">{flow.loopLabel}</p>
-    <ul class="flow__outputs">
-      {products.map((p) => <li><a href={`#product-${p.id}`}>{p.name}</a></li>)}
+
+    <ul class="flow__pills" aria-label="Where the data goes">
+      {
+        products.map((p) => (
+          <li
+            class="flow__pill-wrap"
+            style={`--x:${pills[p.id].x}%;--y:${pills[p.id].y}%;--r:${pills[p.id].rotate}deg`}
+            data-flow-pill={p.id}
+          >
+            <a class="flow__pill" href={`#product-${p.id}`}>
+              <Image src={p.icon} alt="" width={50} class="flow__pill-icon" />
+              <span class="mono">{p.name}</span>
+            </a>
+          </li>
+        ))
+      }
     </ul>
   </div>
+
+  <footer class="flow__foot">
+    <p>{flow.footnote}</p>
+    <a class="flow__link" href={flow.link.href}>{flow.link.label} <span aria-hidden="true">→</span></a>
+  </footer>
 </section>
 
 <style>
-  .flow__stages,
-  .flow__outputs {
+  .flow {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: clamp(5rem, 8.6vw, 7.75rem) clamp(4rem, 8vw, 6rem);
+    background: var(--c-dark);
+    color: #fff;
+  }
+  .flow__noise {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('/noise.svg');
+    opacity: 0.09;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+
+  .flow__head {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: center;
     gap: 2rem;
-    margin: 2rem 0 0;
-    padding: 0;
-    list-style: none;
+    width: min(30.5rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    text-align: center;
+  }
+  .flow__title {
+    font-size: var(--fs-display);
+    line-height: 0.97;
+    letter-spacing: var(--tracking-display);
+    background: linear-gradient(to bottom, #fff 19%, #696969);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* The gradient on the h2 would override the dot's own; reset it. */
+  .flow__title .dot {
+    -webkit-text-fill-color: transparent;
+  }
+  .flow__sub {
+    color: var(--c-white-60);
+    line-height: 1.7;
+  }
+
+  /* --- Stage -------------------------------------------------------------- */
+  .flow__stage {
+    position: relative;
+    width: max(100.6vw, 60rem);
+    aspect-ratio: 1449 / 400;
+    /* Centred 17.5px left of middle at 1440px, as in the design. */
+    margin: clamp(2.5rem, 3.3vw, 3rem) 0 0 calc(50% - 1.215vw);
+    translate: -50% 0;
+  }
+  .flow__art,
+  .flow__canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .flow__canvas {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .flow__strands {
+    position: absolute;
+    left: 0;
+    top: 4.49%;
+    width: 43.06%;
+    height: 90.93%;
+  }
+  .flow__dots {
+    position: absolute;
+    left: 6.49%;
+    top: 21.42%;
+    width: 21.47%;
+    height: 66.83%;
+  }
+  .flow__gate-band {
+    position: absolute;
+    left: 43.06%;
+    top: 43%;
+    width: 16.66%;
+    height: 13.93%;
+  }
+  .flow__gate-band img {
+    position: absolute;
+    inset: -0.81% 0;
+    width: 100%;
+    height: 101.62%;
+  }
+  .flow__lane {
+    position: absolute;
+    left: 59.72%;
+    top: var(--top);
+    width: 43.41%;
+    height: var(--h);
+  }
+  .flow__lane img {
+    position: absolute;
+    left: -1.59%;
+    top: calc(-1 * var(--bleed));
+    width: 103.18%;
+    height: calc(100% + 2 * var(--bleed));
+    max-width: none;
+  }
+
+  /* --- Gates (HTML so the labels stay crisp and readable) ----------------- */
+  .flow__gate {
+    position: absolute;
+    left: var(--x);
+    top: 21.5%;
+    height: 55.8%;
+    padding-left: 8px;
+    border-left: 1px solid rgb(255 255 255 / 0.3);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+  .flow__gate.is-solid {
+    border-left-color: #fff;
+  }
+  .flow__gate-name {
+    display: block;
+  }
+  .flow__gate.is-solid .flow__gate-name {
+    background: linear-gradient(to left, var(--c-sky), var(--c-lavender) 50%, var(--c-peach));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .flow__gate-role {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--c-white-60);
+  }
+
+  /* --- Product pills ------------------------------------------------------ */
+  .flow__pill-wrap {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    rotate: var(--r);
+  }
+  .flow__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7.5px 15px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 0.08);
+    -webkit-backdrop-filter: blur(15px);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    color: rgb(255 255 255 / 0.92);
+    text-decoration: none;
+    transition:
+      background-color 0.3s var(--ease-out),
+      transform 0.3s var(--ease-out);
+  }
+  .flow__pill:hover {
+    background: rgb(255 255 255 / 0.16);
+    transform: scale(1.05);
+  }
+  .flow__pill .mono {
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+  }
+  .flow__pill :global(.flow__pill-icon) {
+    width: 25px;
+    height: auto;
+  }
+
+  .flow__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    width: min(34rem, 100% - 2 * var(--gutter));
+    margin: clamp(2.5rem, 4vw, 3.75rem) auto 0;
+    text-align: center;
+    font-size: var(--fs-btn);
+  }
+  .flow__foot p {
+    color: var(--c-white-60);
+  }
+  .flow__link {
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .flow__link span {
+    display: inline-block;
+    transition: transform 0.3s var(--ease-out);
+  }
+  .flow__link:hover span {
+    transform: translateX(3px);
+  }
+
+  /* On small screens the stage is wider than the viewport (strands bleed off
+     both edges), and the product pills drop into a row underneath. */
+  @media (max-width: 48rem) {
+    /* 300vw wide, with the gates (around 51% of the stage) centred on screen. */
+    .flow__stage {
+      width: 300vw;
+      margin-left: 50%;
+      translate: -51% 0;
+    }
+    .flow__gate {
+      font-size: 0.6875rem;
+    }
+    .flow__gate-role {
+      display: none;
+    }
+    .flow__pills {
+      position: absolute;
+      top: 100%;
+      /* The visible third of the stage. */
+      left: calc(51% - 50vw);
+      width: 100vw;
+      padding-inline: var(--gutter);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      padding-top: 1rem;
+    }
+    .flow__pill-wrap {
+      position: static;
+      rotate: none;
+    }
+    .flow__foot {
+      margin-top: 6rem;
+    }
   }
 </style>

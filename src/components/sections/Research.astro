@@ -2,40 +2,279 @@
 import { research } from '../../content/home';
 ---
 
-<!-- Stub: benchmark cards with scroll-animated score bars. -->
-<section id="research" class="section" aria-labelledby="research-title">
-  <div class="container">
-    <h2 id="research-title">{research.title}</h2>
-    <p>{research.subtitle}</p>
-    <div class="cards">
-      {
-        research.benchmarks.map((b) => (
-          <article>
-            <span class="mono">{b.index}</span>
-            <h3>{b.name}</h3>
-            <p>{b.description}</p>
-            <p class="mono">{b.metric}</p>
-            <ul>
-              {b.rows.map((row) => (
-                <li>
-                  {row.model}
-                  {row.preview && ' *'}: {row.score.toFixed(1)}%
-                </li>
-              ))}
-            </ul>
-            <a href={b.href}>View full benchmark →</a>
-          </article>
-        ))
-      }
+<section id="research" class="research" aria-labelledby="research-title" data-research>
+  <div class="container container--content">
+    <header class="section-head">
+      <p class="mono eyebrow">{research.eyebrow}</p>
+      <h2 id="research-title">{research.title.map((line) => <span>{line}</span>)}</h2>
+      <p class="research__sub">{research.subtitle}</p>
+    </header>
+
+    <div class="research__board">
+      <div class="research__bar">
+        <ul class="research__filters" aria-label={research.eyebrow}>
+          {
+            research.filters.map((f, i) => (
+              <li>
+                <a href={f.href} class:list={['research__chip', { 'is-active': i === 0 }]} aria-current={i === 0 ? 'page' : undefined}>
+                  <span class="research__chip-mark" aria-hidden="true" />
+                  {f.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="research__all" href={research.viewAll.href}>{research.viewAll.label} <span aria-hidden="true">→</span></a>
+      </div>
+
+      <ol class="research__cols">
+        {
+          research.benchmarks.map((b) => (
+            <li class="bench" data-bench>
+              <div class="bench__head">
+                <span class="mono bench__index">{b.index}</span>
+                <h3 class="bench__name">{b.name}</h3>
+                <p class="bench__desc">{b.description}</p>
+              </div>
+
+              <p class="mono bench__metric">{b.metric}</p>
+              <ul class="bench__rows">
+                {b.rows.map((row, i) => (
+                  <li class="bench__row">
+                    <div class="bench__row-top">
+                      <img src={`/svg/model-${row.vendor}.svg`} alt={research.vendors[row.vendor]} width="14" height="14" class="bench__vendor" />
+                      <span class="bench__model">
+                        {row.model}
+                        {row.preview && <span class="bench__preview mono">{research.previewLabel}</span>}
+                      </span>
+                      <span class="bench__score">{row.score.toFixed(1)}%</span>
+                    </div>
+                    <div class="bench__track" aria-hidden="true">
+                      <span class:list={['bench__fill', { 'bench__fill--top': i === 0 }]} style={`--score:${row.score / 100}`} data-bench-fill />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <a class="bench__link" href={b.href}>
+                {research.rowLink} <span class="visually-hidden">: {b.name}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="research__cta">
+      <a class="btn btn--light" href={research.cta.href}>{research.cta.label} <span class="arrow" aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
 
 <style>
-  .cards {
+  .research {
+    padding-block: var(--space-section);
+  }
+  .research__sub {
+    max-width: 27.5rem;
+    font-size: var(--fs-btn);
+    color: var(--c-muted);
+  }
+
+  .research__board {
+    margin-top: clamp(2.5rem, 4.5vw, 4rem);
+    border: 1px solid var(--c-line-strong);
+    border-radius: 8px;
+    background: var(--c-surface);
+    overflow: hidden;
+  }
+
+  .research__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.25rem;
+    padding: 0.625rem 1.25rem;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .research__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .research__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.75rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--c-ink-60);
+    border-radius: 3px;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--c-ink);
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  .research__chip:hover {
+    background: var(--c-chip);
+  }
+  .research__chip-mark {
+    width: 4px;
+    height: 4px;
+    background: var(--c-accent);
+  }
+  .research__chip.is-active {
+    border-color: var(--c-ink);
+    background: var(--c-ink);
+    color: #fff;
+  }
+  .research__chip.is-active .research__chip-mark {
+    background: #fff;
+  }
+  .research__all {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .research__all:hover {
+    text-decoration: underline;
+  }
+
+  .research__cols {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bench {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.75rem;
+  }
+  .bench + .bench {
+    border-left: 1px solid var(--c-line);
+  }
+  .bench__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 9.5rem;
+  }
+  .bench__index,
+  .bench__metric {
+    font-size: 0.59375rem;
+  }
+  .bench__index {
+    color: var(--c-muted);
+  }
+  .bench__name {
+    font-size: 1.3125rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .bench__desc {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--c-muted);
+  }
+  .bench__metric {
+    color: var(--c-ink);
+  }
+
+  .bench__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .bench__row-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84375rem;
+    line-height: 1.3;
+  }
+  .bench__vendor {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  .bench__model {
+    flex: 1;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .bench__preview {
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    background: var(--c-chip);
+    font-size: 0.5625rem;
+    color: var(--c-muted);
+  }
+  .bench__score {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .bench__track {
+    height: 4px;
+    margin-top: 0.5rem;
+    border-radius: 2px;
+    background: var(--c-bar-track);
+    overflow: hidden;
+  }
+  .bench__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--c-bar-soft);
+    transform: scaleX(var(--score));
+    transform-origin: left;
+  }
+  .bench__fill--top {
+    background: var(--c-bar-strong);
+  }
+
+  .bench__link {
+    margin-top: auto;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--c-line);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .bench__link:hover {
+    color: var(--c-accent);
+  }
+
+  .research__cta {
+    display: flex;
+    justify-content: center;
     margin-top: 2.5rem;
+  }
+
+  @media (max-width: 63.99rem) {
+    .research__cols {
+      grid-template-columns: 1fr;
+    }
+    .bench + .bench {
+      border-left: 0;
+      border-top: 1px solid var(--c-line);
+    }
+    .bench__head {
+      min-height: 0;
+    }
+  }
+  @media (max-width: 30rem) {
+    .research__bar {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .bench {
+      padding: 1.25rem;
+    }
   }
 </style>

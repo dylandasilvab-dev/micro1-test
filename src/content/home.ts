@@ -1,39 +1,44 @@
 /**
- * All homepage copy lives here, typed, so content edits never touch markup.
- * In a full Webflow → Astro migration this file becomes an Astro content
- * collection (or a headless CMS query) with the same shape.
+ * All homepage copy and links live here, typed, so content edits never touch
+ * markup. In a full Webflow → Astro migration this file becomes an Astro
+ * content collection (or a headless CMS query) with the same shape.
  */
+import type { ImageMetadata } from 'astro';
+
+import iconRealm from '../assets/images/icon-realm.png';
+import iconCortex from '../assets/images/icon-cortex.png';
+import iconRobotics from '../assets/images/icon-robotics.png';
+import cardRealmBg from '../assets/images/card-realm-bg.png';
+import cardCortexBg from '../assets/images/card-cortex-bg.png';
+import cardRoboticsBg from '../assets/images/card-robotics-bg.png';
+import dashRealm from '../assets/images/dash-realm.png';
+import dashCortex from '../assets/images/dash-cortex.png';
+import dashRobotics from '../assets/images/dash-robotics.png';
 
 export interface Link {
   label: string;
   href: string;
 }
 
-export interface HeroChip {
-  /** Small mono label above the value. */
-  eyebrow: string;
-  value: string;
-  /** Which anchor on the 3D mountain the chip pins to (0–2). */
-  anchor: number;
-}
-
-export interface FlowStage {
-  name: string;
-  role: string;
-}
+export type ProductId = 'realm' | 'cortex' | 'robotics';
 
 export interface Product {
-  id: 'realm' | 'cortex' | 'robotics';
+  id: ProductId;
   name: string;
+  title: string[];
   summary: string;
   cta: Link;
-  /** Path to the product UI visual in /public. */
-  visual: string;
+  icon: ImageMetadata;
+  /** Pixel icon used in the tab bar (SVG in /public/svg). Falls back to `icon`. */
+  tabIcon?: string;
+  background: ImageMetadata;
+  visual: ImageMetadata;
   visualAlt: string;
 }
 
 export interface BenchmarkRow {
   model: string;
+  vendor: 'claude' | 'gemini' | 'openai';
   score: number;
   /** Marks preview / unreleased models in the source data. */
   preview?: boolean;
@@ -48,14 +53,22 @@ export interface Benchmark {
   href: string;
 }
 
-export interface FooterColumn {
+export interface FooterGroup {
   heading: string;
   links: Link[];
 }
 
+const M1 = 'https://www.micro1.ai';
+
+/** Shared calls to action, so every "Talk to our team" goes to one place. */
+export const cta = {
+  talk: { label: 'Talk to our team', href: '#contact' } satisfies Link,
+  expert: { label: 'Join as an expert', href: `${M1}/experts` } satisfies Link,
+};
+
 export const site = {
   name: 'micro1',
-  url: 'https://micro1.ai',
+  url: M1,
   title: 'micro1 | The data lab for frontier intelligence',
   description:
     'Building the infrastructure for frontier AI through expert human data, real-world training environments, and evaluations.',
@@ -63,35 +76,26 @@ export const site = {
 
 export const nav = {
   links: [
-    { label: 'Intelligence', href: '#products' },
+    { label: 'Realm', href: '#product-realm' },
+    { label: 'Cortex', href: '#product-cortex' },
+    { label: 'Robotics', href: '#product-robotics' },
     { label: 'Research', href: '#research' },
-    { label: 'Benchmarks', href: '#research' },
-    { label: 'Off the shelf', href: '#products' },
-    { label: 'Expert opportunities', href: '#experts' },
+    { label: 'Experts', href: `${M1}/experts` },
   ] satisfies Link[],
-  cta: { label: 'Get in touch', href: 'mailto:sales@micro1.ai' } satisfies Link,
 };
 
 export const hero = {
-  title: ['The data lab for', 'frontier intelligence'],
+  title: 'The data lab for',
+  titleAccent: 'frontier intelligence',
   subtitle:
     'Building the infrastructure for frontier AI through expert human data, real-world training environments, and evaluations.',
-  primaryCta: { label: 'Talk to our team', href: 'mailto:sales@micro1.ai' } satisfies Link,
-  secondaryCta: { label: 'Join as an expert', href: '#experts' } satisfies Link,
-  chips: [
-    { eyebrow: 'Verified expert', value: 'Physician, MD', anchor: 0 },
-    { eyebrow: 'Expert evaluation', value: 'Rubric 4 / 4 · Pass', anchor: 1 },
-    { eyebrow: 'Realm run', value: 'Reward 26.8%', anchor: 2 },
-  ] satisfies HeroChip[],
-};
-
-export const logos = {
-  label: 'Trusted by teams building frontier models',
-  items: ['Anthropic', 'Microsoft', 'Amazon', 'Box'],
+  /** Mono "logs" either side of the headline; they type in on load. */
+  logLeft: ['// data engine · always on', '→ experts  ⟶ vetted', '→ tasks    ⟶ scored', '→ rubrics  ⟶ signed off'],
+  logRight: ['// micro1 at work', '← rl environment live', '← eval batch 0412', '← reward 26.8%'],
 };
 
 export const flow = {
-  title: 'flow.',
+  title: 'flow',
   subtitle:
     'Our specialized models work alongside human experts to generate, evaluate, and refine training data at scale.',
   stages: [
@@ -99,46 +103,87 @@ export const flow = {
     { name: 'Decide', role: 'expert' },
     { name: 'Check', role: 'flow-qc' },
     { name: 'Sign off', role: 'reviewer' },
-  ] satisfies FlowStage[],
-  loopLabel: 'Findings go back to the expert',
+  ],
+  footnote: 'Every datapoint passes four gates before it ships. Findings loop back to the expert.',
+  link: { label: 'See how the data engine works', href: '#products' } satisfies Link,
+};
+
+export const logos = {
+  label: 'Trusted by frontier AI labs and enterprise teams',
+  items: [
+    { name: 'Microsoft', src: '/svg/logo-microsoft.svg', width: 122, height: 26 },
+    { name: 'Amazon', src: '/svg/logo-amazon.svg', width: 101, height: 34 },
+    { name: '1X', src: '/svg/logo-1x.svg', width: 42, height: 26 },
+    { name: 'Anthropic', src: '/svg/logo-anthropic.svg', width: 130, height: 15 },
+    { name: 'Box', src: '/svg/logo-box.svg', width: 62, height: 33 },
+  ],
+};
+
+export const productsIntro = {
+  eyebrow: 'Products',
+  title: ['One data engine.', 'Three ways to train on it.'],
+  subtitle:
+    'From the environments agents learn in, to the human data that grades them, to the physical world they act in.',
 };
 
 export const products: Product[] = [
   {
     id: 'realm',
     name: 'Realm',
+    title: ['RL environments that', 'mirror real work.'],
     summary:
-      'RL environments that mirror real-world scenarios to generate world-class human data for agentic actions and elevate model reasoning.',
-    cta: { label: 'Explore Realm', href: '#contact' },
-    visual: '/products/realm.png',
-    visualAlt: 'Realm run details: reward 26.8%, rubric criteria with pass and fail verdicts',
+      'Production-grade environments, tasks and verifiers built with domain experts, so agents learn on the work they will actually do.',
+    cta: { label: 'Explore Realm', href: `${M1}/realm` },
+    icon: iconRealm,
+    background: cardRealmBg,
+    visual: dashRealm,
+    visualAlt:
+      'Realm run details: reward 26.8%, 9 minute 28 second run, 38 calls, with rubric criteria graded pass and fail.',
   },
   {
     id: 'cortex',
     name: 'Cortex',
+    title: ['The pipeline for', 'expert human data.'],
     summary:
-      'Expert-in-the-loop data pipelines with live quality metrics, so you see sign-off rates, agreement and turnaround as data is produced.',
-    cta: { label: 'Explore Cortex', href: '#contact' },
-    visual: '/products/cortex.png',
-    visualAlt: 'Cortex pipeline dashboard: 220 tasks, 80% signed off, 2.3 day average time to sign-off',
+      'Generate, evaluate and sign off training data at scale. Specialised models draft; vetted experts decide.',
+    cta: { label: 'Explore Cortex', href: `${M1}/cortex` },
+    icon: iconCortex,
+    tabIcon: '/svg/tab-cortex.svg',
+    background: cardCortexBg,
+    visual: dashCortex,
+    visualAlt:
+      'Cortex pipeline dashboard: 220 tasks, 80% signed off, 2.3 day average time to sign-off, 10% rework rate.',
   },
   {
     id: 'robotics',
     name: 'Robotics',
-    summary:
-      'Multimodal annotation for embodied AI: synced camera, LiDAR and 3D labels reviewed frame by frame by trained specialists.',
-    cta: { label: 'Explore Robotics', href: '#contact' },
-    visual: '/products/robotics.png',
-    visualAlt: 'Robotics clip review console with 2D camera view and 3D vector space',
+    title: ['Physical-world data,', 'labelled in 2D and 3D.'],
+    summary: 'One console for camera, LiDAR and cuboids, reviewed by people who know the task.',
+    cta: { label: 'Explore Robotics', href: `${M1}/robotics` },
+    icon: iconRobotics,
+    tabIcon: '/svg/tab-robotics.svg',
+    background: cardRoboticsBg,
+    visual: dashRobotics,
+    visualAlt: 'Robotics clip review console: robot arm camera view beside a 3D LiDAR scene with labelled cuboids.',
   },
 ];
 
 export const research = {
-  title: 'Research',
+  eyebrow: 'Research',
+  title: ['Benchmarks the labs', 'actually use.'],
   subtitle:
-    'Our research lab aspires to solve humanity’s greatest coordination challenge: deciding where each person should spend their time.',
-  tabs: ['Benchmarks', 'Papers', 'OTS'],
-  viewAll: { label: 'View all', href: '#research' } satisfies Link,
+    'Our research lab aspires to solve humanity’s greatest coordination challenge: deciding where each person should spend their time',
+  filters: [
+    { label: 'Benchmarks', href: `${M1}/benchmarks` },
+    { label: 'Papers', href: `${M1}/research` },
+    { label: 'OTS', href: `${M1}/off-the-shelf` },
+  ] satisfies Link[],
+  viewAll: { label: 'View all', href: `${M1}/benchmarks` } satisfies Link,
+  cta: { label: 'View all research', href: `${M1}/research` } satisfies Link,
+  rowLink: 'View full benchmark',
+  /** Alt text for the model-vendor logos in each row. */
+  vendors: { claude: 'Anthropic', gemini: 'Google', openai: 'OpenAI' } satisfies Record<BenchmarkRow['vendor'], string>,
+  previewLabel: 'Preview',
   benchmarks: [
     {
       index: '01',
@@ -146,11 +191,11 @@ export const research = {
       description: 'The standard for evaluating frontier models on careful physical work in sensitive environments.',
       metric: 'Progress score',
       rows: [
-        { model: 'Claude Fable 5.2', score: 59.8 },
-        { model: 'Gemini 4 Argon', score: 49.5, preview: true },
-        { model: 'GPT-6 Astra', score: 49.5, preview: true },
+        { model: 'Claude Fable 5.2', vendor: 'claude', score: 59.8 },
+        { model: 'Gemini 4 Argon', vendor: 'gemini', score: 49.5, preview: true },
+        { model: 'GPT-6 Astra', vendor: 'openai', score: 49.5, preview: true },
       ],
-      href: '#research',
+      href: `${M1}/benchmarks/dual-arm-sim`,
     },
     {
       index: '02',
@@ -158,78 +203,117 @@ export const research = {
       description: 'The standard for evaluating frontier models on government status reporting.',
       metric: 'Mean score',
       rows: [
-        { model: 'Gemini 4 Argon', score: 64.1 },
-        { model: 'Claude Sonnet 5.5', score: 63.8 },
-        { model: 'Claude Fable 5.2', score: 63.8 },
+        { model: 'Gemini 4 Argon', vendor: 'gemini', score: 64.1 },
+        { model: 'Claude Sonnet 5.5', vendor: 'claude', score: 63.8 },
+        { model: 'Claude Fable 5.2', vendor: 'claude', score: 63.8 },
       ],
-      href: '#research',
+      href: `${M1}/benchmarks/mission-report`,
     },
     {
       index: '03',
-      name: 'RealmPathology',
+      name: 'RealmPathology Benchmark',
       description: 'A pathology report is a diagnosis written in a language most people can’t read.',
       metric: 'Mean score',
       rows: [
-        { model: 'Claude Fable 5.1', score: 78.0 },
-        { model: 'Claude Sonnet 5.5', score: 77.3 },
-        { model: 'Claude Opus 5.5', score: 77.0 },
+        { model: 'Claude Fable 5.1', vendor: 'claude', score: 78.0 },
+        { model: 'Claude Sonnet 5.5', vendor: 'claude', score: 77.3 },
+        { model: 'Claude Opus 5.5', vendor: 'claude', score: 77.0 },
       ],
-      href: '#research',
+      href: `${M1}/benchmarks`,
     },
-  ] satisfies Benchmark[],
-};
-
-export const experts = {
-  title: 'Human brilliance is needed more than ever.',
-  subtitle: 'Tap into your expertise to train frontier AI models.',
-  cta: { label: 'Join as an expert', href: 'https://micro1.ai' } satisfies Link,
+  ] as Benchmark[],
 };
 
 export const footer = {
+  eyebrow: 'micro1 · the data lab',
+  title: 'The future is human.',
+  subtitle: 'Expert humans and specialised models, building the data that trains what comes next.',
   address: ['3000 El Camino Real', 'Palo Alto, CA 94306'],
   columns: [
-    {
-      heading: 'Intelligence',
-      links: [
-        { label: 'Realm', href: '#products' },
-        { label: 'Cortex', href: '#products' },
-        { label: 'Robotics', href: '#products' },
-      ],
-    },
-    {
-      heading: 'Find work',
-      links: [
-        { label: 'Join as an expert', href: '#experts' },
-        { label: 'Opportunities', href: '#experts' },
-        { label: 'Refer & earn', href: '#experts' },
-        { label: 'Interview prep', href: '#experts' },
-      ],
-    },
-    {
-      heading: 'Company',
-      links: [
-        { label: 'Research', href: '#research' },
-        { label: 'Careers', href: '#' },
-        { label: 'Blog', href: '#' },
-        { label: 'Newsroom', href: '#' },
-      ],
-    },
-    {
-      heading: 'Contact',
-      links: [
-        { label: 'support@micro1.ai', href: 'mailto:support@micro1.ai' },
-        { label: 'press@micro1.ai', href: 'mailto:press@micro1.ai' },
-      ],
-    },
-  ] satisfies FooterColumn[],
+    [
+      {
+        heading: 'Intelligence',
+        links: [
+          { label: 'Realm', href: `${M1}/realm` },
+          { label: 'Cortex', href: `${M1}/cortex` },
+          { label: 'Robotics', href: `${M1}/robotics` },
+        ],
+      },
+      {
+        heading: 'Company data partnerships',
+        links: [
+          { label: 'Monetize your data', href: `${M1}/data-partnerships` },
+          { label: 'Referral program', href: `${M1}/referral-program` },
+          { label: 'Creators program', href: `${M1}/creators` },
+        ],
+      },
+    ],
+    [
+      {
+        heading: 'Find work',
+        links: [
+          { label: 'Join as an expert', href: `${M1}/experts` },
+          { label: 'Opportunities', href: `${M1}/experts/opportunities` },
+          { label: 'Refer & earn', href: `${M1}/referral-program` },
+          { label: 'Interview Prep', href: `${M1}/interview-prep` },
+          { label: 'Guide', href: 'https://library.micro1.ai/getting-started/introduction' },
+        ],
+      },
+      {
+        heading: 'Partnerships',
+        links: [{ label: 'Government', href: `${M1}/government` }],
+      },
+    ],
+    [
+      {
+        heading: 'Company',
+        links: [
+          { label: 'Research', href: `${M1}/research` },
+          { label: 'Careers', href: `${M1}/careers` },
+          { label: 'Community', href: `${M1}/community` },
+          { label: 'Blog', href: `${M1}/blog` },
+          { label: 'Newsroom', href: `${M1}/newsroom` },
+        ],
+      },
+      {
+        heading: 'Contact',
+        links: [
+          { label: 'support@micro1.ai', href: 'mailto:support@micro1.ai' },
+          { label: 'press@micro1.ai', href: 'mailto:press@micro1.ai' },
+        ],
+      },
+    ],
+  ] satisfies FooterGroup[][],
   legal: [
-    { label: 'Sitemap', href: '#' },
-    { label: 'Terms & policy', href: '#' },
+    { label: 'Sitemap', href: `${M1}/sitemap` },
+    { label: 'Terms & policy', href: `${M1}/legal` },
   ] satisfies Link[],
   social: [
-    { label: 'X', href: 'https://x.com' },
-    { label: 'LinkedIn', href: 'https://linkedin.com' },
-    { label: 'YouTube', href: 'https://youtube.com' },
+    { label: 'X', href: 'https://twitter.com/micro1_ai' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/company/micro1/' },
+    { label: 'YouTube', href: 'https://www.youtube.com/@micro1_ai' },
+    { label: 'Instagram', href: 'https://www.instagram.com/micro1.ai/' },
+    { label: 'Reddit', href: 'https://www.reddit.com/r/micro1_ai/' },
   ] satisfies Link[],
-  copyright: `© ${new Date().getFullYear()} micro1 Inc.`,
+  copyright: '© 2026 micro1 Inc.',
+};
+
+/** The "Talk to our team" form. Submissions go to Netlify Forms. */
+export const contact = {
+  formName: 'talk-to-our-team',
+  title: 'Talk to our team',
+  subtitle: 'Tell us what you’re training. A data lead will reply within one business day.',
+  fields: {
+    name: 'Full name',
+    email: 'Work email',
+    company: 'Company',
+    interest: 'What do you need?',
+    message: 'Anything else? (optional)',
+  },
+  interests: ['RL environments (Realm)', 'Expert human data (Cortex)', 'Robotics data', 'Evaluations & benchmarks', 'Something else'],
+  submit: 'Send request',
+  success: 'Thanks. We’ll be in touch within one business day.',
+  error: 'Something went wrong. Email us at support@micro1.ai instead.',
+  close: 'Close',
+  honeypot: 'Leave this field empty',
 };

@@ -1,36 +1,67 @@
 /*
- * Design tokens. Values are a first pass from the v7 Figma frame and are the
- * single place to restyle the page once the final design lands. The 3D scenes
- * read --c-* tokens at runtime, so they follow these too.
+ * Design tokens, taken from the final Figma frame ("Home Page - Final").
+ * This is the single place to restyle the page. The 3D scenes read the
+ * --c-* tokens at runtime, so they follow these too.
  */
 :root {
-  --c-bg: #f1f2f6;
-  --c-bg-alt: #e9eaf0;
+  /* Colour */
+  --c-bg: #f5f6fa;
   --c-surface: #ffffff;
-  --c-ink: #0d0d10;
-  --c-ink-2: #4a4b55;
-  --c-ink-3: #8a8b96;
-  --c-line: #d9dae2;
-  --c-accent: #2443f0;
-  --c-accent-soft: #c9d1ff;
-  --c-voxel: #d6d7de;
+  --c-dark: #0e0c0b;
+  --c-ink: #0a0b0e;
+  --c-ink-72: rgb(10 11 14 / 0.72);
+  --c-ink-66: rgb(10 11 14 / 0.66);
+  --c-ink-62: rgb(10 11 14 / 0.62);
+  --c-ink-60: rgb(10 11 14 / 0.6);
+  --c-muted: #6b7080;
+  --c-line: rgb(10 11 14 / 0.08);
+  --c-line-strong: rgb(10 11 14 / 0.12);
+  --c-chip: rgb(10 11 14 / 0.05);
+  --c-white-60: rgb(255 255 255 / 0.6);
+  --c-white-62: rgb(255 255 255 / 0.62);
+  --c-white-line: rgb(255 255 255 / 0.18);
+  --c-accent: #0330e8;
+  --c-accent-soft: #6b85ff;
+  --c-bar-track: #e4e6f5;
+  --c-bar-strong: linear-gradient(90deg, #6b85ff, #0330e8);
+  --c-bar-soft: linear-gradient(90deg, #b8c4ff, #738cfa);
+  --c-voxel: #9a9ca4;
+  --c-error: #b42318;
 
+  /* The spectrum: peach → lavender → sky. Used for the beam, dots and accents. */
+  --c-peach: #e9ba97;
+  --c-lavender: #bcb0df;
+  --c-sky: #7bb6e5;
+  --spectrum: linear-gradient(90deg, var(--c-sky), var(--c-lavender), var(--c-peach));
+
+  /* Type */
   --font-sans: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono: 'Fragment Mono', ui-monospace, 'SFMono-Regular', monospace;
 
-  --fs-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.25rem);
-  --fs-h2: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
-  --fs-h3: 1.375rem;
-  --fs-body: 1.0625rem;
+  --fs-display: clamp(2.875rem, 1.2rem + 5.4vw, 6rem); /* 96px at 1440 */
+  --fs-h2: clamp(2.375rem, 1.5rem + 2.9vw, 4rem); /* 64px at 1440 */
+  --fs-footer: clamp(2.75rem, 1.4rem + 4.6vw, 5.5rem); /* 88px at 1440 */
+  --fs-card: clamp(1.875rem, 1.4rem + 1.2vw, 2.5rem); /* 40px at 1440 */
+  --fs-lead: 1.0625rem; /* 17px */
+  --fs-body: 1rem;
+  --fs-btn: 0.9375rem; /* 15px */
   --fs-small: 0.875rem;
-  --fs-mono: 0.6875rem;
+  --fs-mono: 0.65625rem; /* 10.5px */
 
-  --space-section: clamp(5rem, 3rem + 8vw, 10rem);
-  --gutter: clamp(1.25rem, 0.5rem + 3vw, 5rem);
-  --max-w: 80rem;
-  --radius: 0.75rem;
+  --tracking-display: -0.05em;
+  --tracking-h2: -0.04em;
+
+  /* Space & shape */
+  --gutter: clamp(1.25rem, 0.4rem + 3.6vw, 4rem);
+  --max-w: 82rem; /* 1312px product cards */
+  --max-w-content: 70rem; /* 1120px logo row, benchmarks, footer */
+  --space-section: clamp(5rem, 3rem + 6vw, 9.75rem);
+  --radius-pill: 999px;
+  --radius-card: 28px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-h: 48px;
+  --nav-top: 24px;
 }
 
 *,
@@ -42,6 +73,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-top) + var(--nav-h) + 1rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -56,14 +88,16 @@ body {
   color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
-  line-height: 1.55;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 img,
 canvas,
-svg {
+svg,
+picture {
   display: block;
   max-width: 100%;
 }
@@ -75,39 +109,89 @@ a {
 h1,
 h2,
 h3,
-p {
+p,
+ul,
+ol {
   margin: 0;
 }
 
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
 h1,
-h2 {
-  font-weight: 400;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+h2,
+h3 {
+  font-weight: 300;
 }
 
 :focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
 .container {
   width: 100%;
-  max-width: var(--max-w);
+  max-width: calc(var(--max-w) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
+}
+
+.container--content {
+  max-width: calc(var(--max-w-content) + 2 * var(--gutter));
 }
 
 .section {
   padding-block: var(--space-section);
 }
 
+/* Section headings share one rhythm: eyebrow, title, lead. */
+.section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  text-align: center;
+}
+.section-head h2 {
+  font-size: var(--fs-h2);
+  line-height: 1;
+  letter-spacing: var(--tracking-h2);
+}
+.section-head h2 span {
+  display: block;
+}
+.section-head p {
+  max-width: 35rem;
+  font-size: var(--fs-lead);
+  color: var(--c-ink-62);
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: var(--fs-mono);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--c-chip);
+  color: var(--c-ink-60);
+}
+
+/* Spectrum full stop after headlines: "intelligence." */
+.dot {
+  background: linear-gradient(210deg, var(--c-peach) 30%, var(--c-lavender) 45%, var(--c-sky) 60%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .visually-hidden {
@@ -137,40 +221,76 @@ h2 {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.75rem 1.25rem;
-  border-radius: 0.5rem;
-  font: 500 0.9375rem/1 var(--font-sans);
+  min-height: 3rem;
+  padding: 0.875rem 1.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: 500 var(--fs-btn) / 1 var(--font-sans);
+  white-space: nowrap;
   text-decoration: none;
+  cursor: pointer;
   transition:
-    transform 0.3s var(--ease-out),
-    background-color 0.3s var(--ease-out),
-    color 0.3s var(--ease-out);
+    transform 0.35s var(--ease-out),
+    background-color 0.35s var(--ease-out),
+    border-color 0.35s var(--ease-out),
+    color 0.35s var(--ease-out),
+    box-shadow 0.35s var(--ease-out);
 }
 .btn:hover {
   transform: translateY(-1px);
 }
-.btn--primary {
-  background: var(--c-ink);
-  color: #fff;
-}
-.btn--primary:hover {
-  background: var(--c-accent);
-}
-.btn--ghost {
-  background: transparent;
-  color: var(--c-ink);
-  box-shadow: inset 0 0 0 1px var(--c-line);
-}
-.btn--ghost:hover {
-  box-shadow: inset 0 0 0 1px var(--c-ink);
+.btn:active {
+  transform: translateY(0);
 }
 .btn .arrow {
-  transition: transform 0.3s var(--ease-out);
+  font-weight: 400;
+  transition: transform 0.35s var(--ease-out);
 }
 .btn:hover .arrow {
   transform: translateX(3px);
+}
+.btn:hover .arrow--diag {
+  transform: translate(2px, -2px);
+}
+.btn--dark {
+  background: var(--c-ink);
+  color: #fff;
+}
+.btn--dark:hover {
+  background: #23252c;
+  box-shadow: 0 10px 30px -12px rgb(10 11 14 / 0.6);
+}
+.btn--light {
+  background: #fff;
+  color: var(--c-ink);
+  border-color: var(--c-line-strong);
+}
+.btn--light:hover {
+  border-color: var(--c-ink);
+}
+.btn--white {
+  background: #fff;
+  color: var(--c-ink);
+}
+.btn--white:hover {
+  box-shadow: 0 10px 30px -10px rgb(255 255 255 / 0.45);
+}
+.btn--glass {
+  background: rgb(255 255 255 / 0.06);
+  border-color: var(--c-white-line);
+  color: #fff;
+  -webkit-backdrop-filter: blur(13px);
+  backdrop-filter: blur(13px);
+}
+.btn--glass:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.btn--sm {
+  min-height: 2.75rem;
+  padding: 0.75rem 1.125rem;
+  font-size: var(--fs-small);
 }
 
 /* Elements revealed by GSAP start hidden only when JS is running. */

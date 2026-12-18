@@ -1,6 +1,6 @@
 ---
 import '@fontsource-variable/outfit';
-import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/fragment-mono/latin-400.css';
 import '../styles/global.css';
 import { site } from '../content/home';
 
@@ -10,8 +10,9 @@ interface Props {
 }
 
 const { title = site.title, description = site.description } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
-const ogImage = new URL('/og.png', Astro.site ?? site.url);
+const base = Astro.site ?? new URL(site.url);
+const canonical = new URL(Astro.url.pathname, base);
+const ogImage = new URL('/og.jpg', base);
 ---
 
 <!doctype html>
@@ -23,14 +24,26 @@ const ogImage = new URL('/og.png', Astro.site ?? site.url);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#f1f2f6" />
+    <meta name="theme-color" content="#f5f6fa" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: site.name,
+      url: site.url,
+      logo: new URL('/favicon.svg', base).href,
+      address: { '@type': 'PostalAddress', streetAddress: '3000 El Camino Real', addressLocality: 'Palo Alto', addressRegion: 'CA', postalCode: '94306', addressCountry: 'US' },
+    })} />
 
     <script is:inline>
       // Lets CSS hide reveal targets only when JS will animate them in.
