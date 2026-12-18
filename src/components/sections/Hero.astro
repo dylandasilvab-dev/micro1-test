@@ -1,9 +1,16 @@
 ---
-import { Picture } from 'astro:assets';
-import { hero, cta } from '../../content/home';
+import { Image, Picture } from 'astro:assets';
+import { hero, cta, products } from '../../content/home';
 import mountain from '../../assets/images/hero-mountain.png';
 
 const words = hero.title.split(' ');
+/* Where each product's summit sits on the poster (% of the stage); with 3D live, the
+   scene projects the real summits and moves the pills there every frame. */
+const peakAt: Record<string, { x: number; y: number; hue: string }> = {
+  realm: { x: 27.6, y: 21.9, hue: 'var(--c-realm)' },
+  cortex: { x: 48.9, y: 3.7, hue: 'var(--c-cortex)' },
+  robotics: { x: 70.1, y: 19.1, hue: 'var(--c-orange)' },
+};
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
@@ -41,13 +48,28 @@ const words = hero.title.split(' ');
     <div class="hero__poster" data-hero-poster>
       <Picture
         src={mountain}
-        alt="A mountain built from thousands of small cubes: scattered data points assembling into structure"
+        alt="Three peaks built from thousands of small cubes, capped in blue, purple and orange: scattered data assembling into micro1's three products"
         formats={['avif', 'webp']}
-        widths={[700, 1100, 1792]}
+        widths={[700, 1100, 1790]}
         sizes="(max-width: 48rem) 150vw, min(1400px, 97vw)"
         loading="eager"
       />
     </div>
+    <!-- One pill per peak: names the product it stands for and jumps to it. -->
+    <ul class="hero__peaks" aria-label={hero.peaksLabel}>
+      {
+        products.map((p) => (
+          <li class="hero__peak" style={`--px:${peakAt[p.id].x}%;--py:${peakAt[p.id].y}%;--hue:${peakAt[p.id].hue}`} data-hero-peak>
+            <span class="hero__peak-stem" aria-hidden="true" />
+            <a class="hero__peak-pill" href={`#product-${p.id}`}>
+              <Image src={p.tabIcon} alt="" width={40} class="hero__peak-icon" />
+              <span class="hero__peak-name">{p.name}</span>
+              <span class="hero__peak-hint mono">{p.flowHint}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </div>
   <!-- Covers the whole hero, not just the stage, so the range can scatter across the screen on scroll. -->
   <canvas class="hero__canvas" aria-hidden="true" data-hero-canvas></canvas>
@@ -85,6 +107,7 @@ const words = hero.title.split(' ');
         .then(({ mountHeroScene }) => {
           mountHeroScene(canvas, {
             frame: stage,
+            pills: [...stage.querySelectorAll<HTMLElement>('[data-hero-peak]')],
             coarse: window.matchMedia('(max-width: 80rem)').matches,
             onReady: () => {
               clearTimeout(timer);
@@ -213,9 +236,123 @@ const words = hero.title.split(' ');
     position: relative;
     width: min(87.5rem, 97vw);
     aspect-ratio: 1399 / 642;
-    /* Clear air between the buttons and the summit. */
-    margin: clamp(2.5rem, 6vw, 6rem) auto 0;
+    /* Clear air between the buttons and the summit (and room for the Cortex pill). */
+    margin: clamp(4.5rem, 7vw, 7rem) auto 0;
   }
+  /* --- Product pills on the peaks ------------------------------------------ */
+  .hero__peaks {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    opacity: calc(1 - var(--gone, 0));
+  }
+  .hero__peaks:global(.is-gone) {
+    visibility: hidden;
+  }
+  /* Each li is a zero-size anchor on its summit: a stem rises from it, the pill sits on top. */
+  .hero__peak {
+    position: absolute;
+    left: var(--px);
+    top: var(--py);
+    transition: opacity 0.7s var(--ease-out);
+  }
+  .hero:global(.is-3d-live) .hero__peak {
+    left: 0;
+    top: 0;
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+  }
+  /* While the 3D range is expected, each pill waits for its summit to finish building. */
+  :global(.has-3d) .hero__peak:not(:global(.is-in)) {
+    opacity: 0;
+  }
+  .hero__peak-stem {
+    position: absolute;
+    left: -0.5px;
+    bottom: 0;
+    width: 1px;
+    height: 1.25rem;
+    background: linear-gradient(to top, var(--hue), color-mix(in srgb, var(--hue) 0%, transparent));
+    opacity: 0.55;
+    transition: opacity 0.4s;
+  }
+  .hero__peak-stem::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    bottom: -2.5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--hue);
+  }
+  .hero__peak-pill {
+    position: absolute;
+    left: 0;
+    bottom: 1.25rem;
+    display: inline-flex;
+    width: max-content;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px 4px 5px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 0.92);
+    box-shadow: 0 10px 26px -14px rgb(30 40 90 / 0.35);
+    color: var(--c-ink);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    translate: -50% 0;
+    pointer-events: auto;
+    transition:
+      translate 0.5s var(--ease-out),
+      box-shadow 0.4s,
+      border-color 0.4s;
+  }
+  .hero__peak-pill :global(.hero__peak-icon) {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+  .hero__peak-hint {
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+    transition:
+      max-width 0.5s var(--ease-out),
+      opacity 0.4s;
+  }
+  /* Hovering the pill, focusing it, or hovering its peak in 3D: it lifts and says what it is. */
+  .hero__peak:global(.is-hot) .hero__peak-pill,
+  .hero__peak-pill:hover,
+  .hero__peak-pill:focus-visible {
+    translate: -50% -3px;
+    border-color: color-mix(in srgb, var(--hue) 45%, var(--c-line));
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--hue) 14%, transparent),
+      0 14px 30px -14px rgb(30 40 90 / 0.45);
+  }
+  .hero__peak:global(.is-hot) .hero__peak-hint,
+  .hero__peak-pill:hover .hero__peak-hint,
+  .hero__peak-pill:focus-visible .hero__peak-hint {
+    max-width: 12rem;
+    opacity: 1;
+  }
+  .hero__peak:global(.is-hot) .hero__peak-stem,
+  .hero__peak:has(.hero__peak-pill:hover) .hero__peak-stem {
+    opacity: 1;
+  }
+
   .hero__poster,
   .hero__canvas {
     position: absolute;
@@ -294,10 +431,29 @@ const words = hero.title.split(' ');
     .hero__stage {
       width: 150vw;
       margin-left: -25vw;
-      margin-top: 1rem;
+      margin-top: 4rem; /* room for the Cortex pill above the summit */
     }
     .hero__beam {
       width: 200vw;
+    }
+    /* Phones: compact pills on the poster, names only. */
+    .hero__peak-pill {
+      gap: 5px;
+      padding: 3px 9px 3px 4px;
+      font-size: 0.75rem;
+    }
+    .hero__peak-pill :global(.hero__peak-icon) {
+      width: 18px;
+      height: 18px;
+    }
+    .hero__peak-hint {
+      display: none;
+    }
+    .hero__peak-stem {
+      height: 1.1rem;
+    }
+    .hero__peak-pill {
+      bottom: 1.1rem;
     }
   }
 </style>

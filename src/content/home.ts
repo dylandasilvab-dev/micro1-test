@@ -92,6 +92,8 @@ export const hero = {
   /** Mono "logs" either side of the headline; they type in on load. */
   logLeft: ['// data engine · always on', '→ experts  ⟶ vetted', '→ tasks    ⟶ scored', '→ rubrics  ⟶ signed off'],
   logRight: ['// micro1 at work', '← rl environment live', '← eval batch 0412', '← reward 26.8%'],
+  /** Label for the three product pills that sit on the voxel range's peaks. */
+  peaksLabel: 'micro1 products',
 };
 
 export const flow = {

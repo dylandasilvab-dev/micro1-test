@@ -1,11 +1,14 @@
 /**
- * Hero 3D: the voxel mountain.
+ * Hero 3D: the voxel range, three peaks for micro1's three products.
  *
  * Why it exists: loose cubes drift in from the left (raw, unstructured data)
- * and lock into the mountain (structured, verified training data). That is
- * micro1's pitch in one picture. A spectral scan sweeps across the voxels the
- * way the beam crosses the summit, and the cubes under the cursor lift, so the
- * data reads as live rather than a render.
+ * and lock into three peaks (structured, verified training data): Realm,
+ * Cortex and Robotics, each capped in its product colour and labelled by a
+ * pill that links to its section. That is micro1's pitch, and the page's map,
+ * in one picture. A spectral scan sweeps across the voxels the way the beam
+ * crosses the summits, and the cubes under the cursor swell gently, so the
+ * data reads as live rather than a render. Hovering a pill (or its peak) lifts
+ * that peak and highlights the pill.
  *
  * Scroll away and the range comes apart again: the summit goes first, the cubes
  * lift and scatter like data released downstream, which hands over to the flow.
@@ -18,6 +21,8 @@ import * as THREE from 'three';
 import { token } from './lazy';
 
 interface Peak {
+  /** Which product pill labels this peak (index into the pills), if any. */
+  product?: number;
   /** Horizontal position across the stage, 0 (left) to 1 (right). */
   u: number;
   /** Depth offset in voxels; negative is further back. */
@@ -28,17 +33,18 @@ interface Peak {
   r: number;
 }
 
-/** Tuned to the silhouette of the design's mountain. */
+/** Three product peaks (Cortex, the human-data core, is the summit) and low foothills. */
 const PEAKS: Peak[] = [
-  { u: 0.52, z: 0, h: 54, r: 38 },
-  { u: 0.345, z: -10, h: 32, r: 21 },
-  { u: 0.235, z: -6, h: 17, r: 15 },
-  { u: 0.43, z: 10, h: 25, r: 19 },
-  { u: 0.665, z: -8, h: 35, r: 21 },
-  { u: 0.78, z: -12, h: 27, r: 19 },
-  { u: 0.6, z: 12, h: 24, r: 21 },
-  { u: 0.885, z: -2, h: 10, r: 15 },
+  { product: 0, u: 0.33, z: -6, h: 36, r: 29 }, // Realm
+  { product: 1, u: 0.525, z: 0, h: 50, r: 36 }, // Cortex
+  { product: 2, u: 0.72, z: -6, h: 38, r: 29 }, // Robotics
+  { u: 0.43, z: 12, h: 18, r: 19 },
+  { u: 0.62, z: 12, h: 17, r: 19 },
+  { u: 0.2, z: -4, h: 12, r: 15 },
+  { u: 0.86, z: -2, h: 13, r: 17 },
 ];
+/** Product colours for the peak caps, in pill order. */
+const HUES = ['--c-realm', '--c-cortex', '--c-orange'];
 
 const SPAN = 176; // stage width in voxels
 const DEPTH = 58;
@@ -64,8 +70,9 @@ export interface HeroScene {
  */
 export function mountHeroScene(
   canvas: HTMLCanvasElement,
-  opts: { frame: HTMLElement; coarse: boolean; onReady: () => void },
+  opts: { frame: HTMLElement; coarse: boolean; onReady: () => void; pills?: HTMLElement[] },
 ): HeroScene {
+  const pills = opts.pills ?? [];
   const rand = prng(11);
   const step = opts.coarse ? 2 : 1; // phones: half the grid resolution
 
@@ -73,6 +80,7 @@ export function mountHeroScene(
   const nx = Math.floor(SPAN / step);
   const nz = Math.floor(DEPTH / step);
   const heights = new Float32Array(nx * nz);
+  const owner = new Int8Array(nx * nz).fill(-1); // product peak that forms each column
   const toX = (ix: number) => (ix * step - SPAN / 2) + step / 2;
   const toZ = (iz: number) => (iz * step - DEPTH / 2) + step / 2;
 
@@ -82,13 +90,19 @@ export function mountHeroScene(
       const z = toZ(iz);
       let h = 0;
       let near = 0;
+      let own = -1;
       for (const p of PEAKS) {
         const px = (p.u - 0.535) * SPAN;
         // Elliptical footprint, a little shallower front to back.
         const d = Math.hypot(x - px, (z - p.z) * 1.35) / p.r;
-        if (d < 1) h = Math.max(h, p.h * Math.pow(1 - d, 1.35));
+        const ph = d < 1 ? p.h * Math.pow(1 - d, 1.35) : 0;
+        if (ph > h) {
+          h = ph;
+          own = p.product ?? -1;
+        }
         near = Math.max(near, 1 - d / 1.7);
       }
+      owner[ix * nz + iz] = own;
       // Ragged surface so it reads as stacked cubes, not a cone; flat ground stays flat.
       h += (rand() - 0.5) * 3 * Math.min(1, h / 8);
       // Around the foot, single cubes scatter out so the range sits on the ground.
@@ -102,13 +116,17 @@ export function mountHeroScene(
 
   // Only voxels that can be seen: from the lowest neighbour up to the top.
   const voxels: number[] = [];
+  const voxelOwner: number[] = [];
   const H = (ix: number, iz: number) => (ix < 0 || iz < 0 || ix >= nx || iz >= nz ? 0 : heights[ix * nz + iz]);
   for (let ix = 0; ix < nx; ix++) {
     for (let iz = 0; iz < nz; iz++) {
       const h = H(ix, iz);
       if (h <= 0) continue;
       const low = Math.min(H(ix - 1, iz), H(ix + 1, iz), H(ix, iz - 1), H(ix, iz + 1), h - 1);
-      for (let iy = Math.max(0, low); iy < h; iy++) voxels.push(toX(ix), iy * step + step / 2, toZ(iz));
+      for (let iy = Math.max(0, low); iy < h; iy++) {
+        voxels.push(toX(ix), iy * step + step / 2, toZ(iz));
+        voxelOwner.push(owner[ix * nz + iz]);
+      }
     }
   }
   const count = voxels.length / 3;
@@ -182,9 +200,10 @@ export function mountHeroScene(
         #endif
         #ifdef USE_INSTANCING
           vec3 base = instanceMatrix[3].xyz;
-          float near = 1.0 - smoothstep(4.0, 22.0, distance(base.xz, uPointer));
+          // A wide, low swell rather than a sharp bump, so the lift reads as a gentle response.
+          float near = 1.0 - smoothstep(5.0, 28.0, distance(base.xz, uPointer));
           // Lift scales with height, so peaks rise more than the foothills.
-          transformed.y += uLift * near * near * (2.0 + base.y * 0.12) / max(instanceMatrix[1].y, 0.001);
+          transformed.y += uLift * near * near * (1.6 + base.y * 0.1) / max(instanceMatrix[1].y, 0.001);
           vWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
           vUp = objectNormal.y;
         #else
@@ -249,6 +268,9 @@ export function mountHeroScene(
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   const tint = new THREE.Color();
+  const hue = new THREE.Color();
+  const hues = HUES.map((t) => new THREE.Color(token(t) || '#888'));
+  const productPeaks = PEAKS.filter((pk) => pk.product !== undefined).sort((a, b) => a.product! - b.product!);
   const cube = step * 0.84; // the gap between cubes gives the voxel texture
   for (let i = 0; i < count; i++) {
     p.set(voxels[i * 3], voxels[i * 3 + 1], voxels[i * 3 + 2]);
@@ -258,7 +280,16 @@ export function mountHeroScene(
     // Mostly mid greys, with a scattering of near-black cubes for the design's contrast.
     const r = rand();
     const v = r < 0.16 ? 0.12 + rand() * 0.14 : r < 0.34 ? 0.38 + rand() * 0.18 : 0.72 + rand() * 0.34;
-    mountain.setColorAt(i, tint.setRGB(v, v, v));
+    tint.setRGB(v, v, v);
+    // Each product peak is capped in its colour, fading in over the upper half.
+    const own = voxelOwner[i];
+    if (own >= 0) {
+      const k = Math.min(1, Math.max(0, (voxels[i * 3 + 1] / productPeaks[own].h - 0.55) / 0.4));
+      const cap = k * k * (3 - 2 * k) * 0.75;
+      hue.copy(hues[own]).multiplyScalar(0.85 + v * 0.35);
+      tint.lerp(hue, cap);
+    }
+    mountain.setColorAt(i, tint);
   }
   mountain.instanceMatrix.needsUpdate = true;
   scene.add(mountain);
@@ -299,6 +330,77 @@ export function mountHeroScene(
     drifters.instanceMatrix.needsUpdate = true;
   }
 
+  // --- Pointer ----------------------------------------------------------------
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
+  // Where the cursor meets the ground. The lift centre eases toward it each frame, so
+  // the swell trails the cursor softly instead of snapping cubes up and down.
+  const liftTarget = new THREE.Vector2(9999, 9999);
+  // A hovered or focused pill pins the swell to its peak.
+  let focus: number | null = null;
+  const peakXZ = productPeaks.map((pk) => new THREE.Vector2((pk.u - 0.535) * SPAN, pk.z));
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -18);
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hit = new THREE.Vector3();
+  const onPointer = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+    pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+    const f = opts.frame.getBoundingClientRect();
+    pointer.inside = e.clientY > f.top - 40 && e.clientY < f.bottom && e.pointerType === 'mouse';
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    if (focus !== null || !ray.ray.intersectPlane(ground, hit)) return;
+    liftTarget.set(hit.x, hit.z);
+    // Entering from outside: start the swell under the cursor, not sweeping in from afar.
+    if (uniforms.uLift.value < 0.05) uniforms.uPointer.value.copy(liftTarget);
+  };
+  window.addEventListener('pointermove', onPointer, { passive: true });
+
+  // --- Product pills: pinned above each summit ----------------------------------
+  const summit = new THREE.Vector3();
+  const view = { w: 1, h: 1, ox: 0, oy: 0 };
+  const placed = pills.map(() => ({ x: NaN, y: NaN }));
+  const pillOff: Array<() => void> = [];
+  pills.forEach((pill, i) => {
+    const on = () => {
+      focus = i;
+      liftTarget.copy(peakXZ[i]);
+      if (uniforms.uLift.value < 0.05) uniforms.uPointer.value.copy(liftTarget);
+    };
+    const off = () => {
+      if (focus === i) focus = null;
+    };
+    const evs: Array<[string, () => void]> = [
+      ['pointerenter', on],
+      ['pointerleave', off],
+      ['focusin', on],
+      ['focusout', off],
+    ];
+    evs.forEach(([t, fn]) => pill.addEventListener(t, fn));
+    pillOff.push(() => evs.forEach(([t, fn]) => pill.removeEventListener(t, fn)));
+  });
+  /** Projects each summit to the stage and moves its pill there (only when it has moved). */
+  function placePills() {
+    scene.updateMatrixWorld();
+    productPeaks.forEach((pk, i) => {
+      const pill = pills[i];
+      if (!pill) return;
+      summit.set((pk.u - 0.535) * SPAN, pk.h + 3, pk.z).applyMatrix4(scene.matrixWorld).project(camera);
+      const x = ((summit.x + 1) / 2) * view.w + view.ox;
+      const y = ((1 - summit.y) / 2) * view.h + view.oy;
+      if (Math.abs(x - placed[i].x) < 0.3 && Math.abs(y - placed[i].y) < 0.3) return;
+      placed[i] = { x, y };
+      pill.style.setProperty('--x', `${x.toFixed(1)}px`);
+      pill.style.setProperty('--y', `${y.toFixed(1)}px`);
+    });
+  }
+  // Pills rise in as their summit finishes building (same timing as the cube delays).
+  const pillAt = productPeaks.map((pk) => 0.15 + pk.u * 1.5 + (pk.h / 60) * 0.6 + 1.2);
+  let hot: number | null = null;
+  let lastGone = -1;
+  const pillHost = pills[0]?.parentElement ?? null;
+
   // --- Sizing -----------------------------------------------------------------
   function resize() {
     const w = canvas.clientWidth;
@@ -317,29 +419,15 @@ export function mountHeroScene(
     camera.position.set(0, target.y + dist * 0.3, dist);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
+    Object.assign(view, { w, h, ox: c.left - f.left, oy: c.top - f.top });
+    placed.forEach((p) => (p.x = NaN));
+    if (pills.length) placePills();
   }
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   ro.observe(opts.frame);
   resize();
 
-  // --- Pointer ----------------------------------------------------------------
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
-  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -18);
-  const ray = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
-  const hit = new THREE.Vector3();
-  const onPointer = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
-    pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
-    pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-    const f = opts.frame.getBoundingClientRect();
-    pointer.inside = e.clientY > f.top - 40 && e.clientY < f.bottom && e.pointerType === 'mouse';
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    if (ray.ray.intersectPlane(ground, hit)) uniforms.uPointer.value.set(hit.x, hit.z);
-  };
-  window.addEventListener('pointermove', onPointer, { passive: true });
 
   // --- Loop (only while on screen) -------------------------------------------
   let elapsed = 0;
@@ -348,24 +436,53 @@ export function mountHeroScene(
   let raf = 0;
 
   function frame(now: number) {
-    elapsed += Math.min((now - (last || now)) / 1000, 0.1);
+    const dt = Math.min((now - (last || now)) / 1000, 0.1);
+    elapsed += dt;
     last = now;
+    // Frame-rate independent easing: the same feel at 60 Hz and on 120 Hz displays.
+    const ease = (rate: number) => 1 - Math.exp(-dt * rate);
     const t = elapsed;
     uniforms.uTime.value = t;
     uniforms.uBuild.value = t;
     // Scan sweeps across every 7s, starting off the left edge.
     const cycle = (t % 7) / 7;
     uniforms.uScan.value = -SPAN * 0.7 + cycle * SPAN * 1.4;
-    uniforms.uLift.value += ((pointer.inside ? 2.4 : 0) - uniforms.uLift.value) * 0.08;
+    uniforms.uLift.value += ((pointer.inside || focus !== null ? 1.5 : 0) - uniforms.uLift.value) * ease(1.8);
+    uniforms.uPointer.value.lerp(liftTarget, ease(2.2));
     // 0 until the stage is fully in view, 1 once it has mostly scrolled past.
     const f = opts.frame.getBoundingClientRect();
     const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
-    uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * 0.12;
+    uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * ease(7.5);
 
-    pointer.x += (pointer.tx - pointer.x) * 0.05;
-    pointer.y += (pointer.ty - pointer.y) * 0.05;
+    pointer.x += (pointer.tx - pointer.x) * ease(2.4);
+    pointer.y += (pointer.ty - pointer.y) * ease(2.4);
     scene.rotation.y = pointer.x * 0.06 + Math.sin(t * 0.15) * 0.015;
     scene.rotation.x = pointer.y * 0.015;
+
+    if (pills.length) {
+      // The pill over the peak under the swell lights up, whether you hover the pill or the peak.
+      let next: number | null = focus;
+      if (next === null && pointer.inside && uniforms.uLift.value > 0.4) {
+        peakXZ.forEach((c, i) => {
+          if (liftTarget.distanceTo(c) < productPeaks[i].r * 0.7) next = i;
+        });
+      }
+      if (next !== hot) {
+        pills.forEach((pl, i) => pl.classList.toggle('is-hot', i === next));
+        hot = next;
+      }
+      pills.forEach((pl, i) => {
+        if (t > pillAt[i]) pl.classList.add('is-in');
+      });
+      // Pills leave with the summits when the range scatters on scroll.
+      const gone = Math.round(Math.min(1, uniforms.uScatter.value * 3) * 100) / 100;
+      if (gone !== lastGone && pillHost) {
+        pillHost.style.setProperty('--gone', String(gone));
+        pillHost.classList.toggle('is-gone', gone > 0.95);
+        lastGone = gone;
+      }
+      if (gone < 1) placePills();
+    }
 
     layoutDrifters(t);
     renderer.render(scene, camera);
@@ -397,6 +514,7 @@ export function mountHeroScene(
       vis.disconnect();
       ro.disconnect();
       window.removeEventListener('pointermove', onPointer);
+      pillOff.forEach((fn) => fn());
       box.dispose();
       mountainGeo.dispose();
       material.dispose();
