@@ -93,6 +93,12 @@
   --nav-top: 24px;
 }
 
+@media (max-width: 47.99rem) {
+  :root {
+    --nav-top: 1rem;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -135,6 +141,7 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  text-wrap: pretty;
   overflow-x: clip;
 }
 
@@ -169,6 +176,17 @@ h1,
 h2,
 h3 {
   font-weight: 300;
+}
+
+/* No line left holding a single word: headings balance their lines, and all
+   other text (inherited from body) keeps at least two words on its last line. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-wrap: balance;
 }
 
 :focus-visible {

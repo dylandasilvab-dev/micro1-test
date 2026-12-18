@@ -11,6 +11,9 @@ import tabRobotics from '../assets/images/tab-robotics.png';
 import cardRealmBg from '../assets/images/card-realm-bg.avif';
 import cardCortexBg from '../assets/images/card-cortex-bg.avif';
 import cardRoboticsBg from '../assets/images/card-robotics-bg.avif';
+import cardRealmBlur from '../assets/images/card-realm-bg-blur.avif';
+import cardCortexBlur from '../assets/images/card-cortex-bg-blur.avif';
+import cardRoboticsBlur from '../assets/images/card-robotics-bg-blur.avif';
 import robotCamera from '../assets/images/robot-camera.avif';
 
 export interface Link {
@@ -31,6 +34,8 @@ export interface Product {
   /** Small 3D icon for the tab bar and the card's eyebrow pill. */
   tabIcon: ImageMetadata;
   background: ImageMetadata;
+  /** The same background, pre-blurred at build time: the progressive blur behind the copy. */
+  backgroundBlur: ImageMetadata;
   /** Screen-reader summary of the live product dashboard beside the copy. */
   visualAlt: string;
 }
@@ -139,6 +144,7 @@ export const products: Product[] = [
     flowHint: 'RL environments',
     tabIcon: tabRealm,
     background: cardRealmBg,
+    backgroundBlur: cardRealmBlur,
     visualAlt:
       'Realm run details: reward 26.8%, 9 minute 28 second run, 38 calls, with rubric criteria graded pass and fail.',
   },
@@ -152,6 +158,7 @@ export const products: Product[] = [
     flowHint: 'Expert human data',
     tabIcon: tabCortex,
     background: cardCortexBg,
+    backgroundBlur: cardCortexBlur,
     visualAlt:
       'Cortex pipeline dashboard: 220 tasks, 80% signed off, 2.3 day average time to sign-off, 10% rework rate.',
   },
@@ -164,6 +171,7 @@ export const products: Product[] = [
     flowHint: 'Physical-world data',
     tabIcon: tabRobotics,
     background: cardRoboticsBg,
+    backgroundBlur: cardRoboticsBlur,
     visualAlt: 'Robotics clip review console: robot arm camera view beside a 3D LiDAR scene with labelled cuboids.',
   },
 ];
@@ -249,13 +257,13 @@ export const dashboards = {
             reasoning: 'States that NPV discounts the Year 1–10 cash flows at a 10.0% rate, matching the required 1/(1+10%)^t.',
           },
           {
-            criterion: 'Treats the year-zero equity outflow as undiscounted under the end-of-year convention.',
+            criterion: 'Treats the year-zero equity outflow as undiscounted under the year-end discounting convention.',
             pass: false,
             weight: 3,
             reasoning: 'Says Year 0 is undiscounted but never explains it with the end-of-year convention.',
           },
           {
-            criterion: 'Reports the internal rate of return alongside NPV with the same cash-flow series.',
+            criterion: 'Reports the internal rate of return alongside NPV with the same cash-flow\u00a0series.',
             pass: true,
             weight: 2,
             reasoning: 'IRR is computed from the same ten-year series and reported next to NPV.',
