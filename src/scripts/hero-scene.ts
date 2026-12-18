@@ -70,7 +70,14 @@ export interface HeroScene {
  */
 export function mountHeroScene(
   canvas: HTMLCanvasElement,
-  opts: { frame: HTMLElement; coarse: boolean; onReady: () => void; pills?: HTMLElement[] },
+  opts: {
+    frame: HTMLElement;
+    coarse: boolean;
+    onReady: () => void;
+    pills?: HTMLElement[];
+    /** Phones: the scene takes over from the poster mid-page, so it starts already built, at a lower pixel ratio. */
+    prebuilt?: boolean;
+  },
 ): HeroScene {
   const pills = opts.pills ?? [];
   const rand = prng(11);
@@ -134,7 +141,7 @@ export function mountHeroScene(
   // --- Renderer, camera, light ------------------------------------------------
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.coarse, alpha: true, powerPreference: 'high-performance' });
   // The canvas is hero-sized, so it gets a slightly lower pixel-ratio cap than the 1.75 default.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.prebuilt ? 1.25 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -353,8 +360,11 @@ export function mountHeroScene(
   let keyFocus: number | null = null;
   const peakXZ = productPeaks.map((pk) => new THREE.Vector2((pk.u - 0.535) * SPAN, pk.z));
   peakXZ.forEach((v, i) => uniforms.uPeaks.value[i]?.copy(v));
-  // Linear progress per peak, eased with smoothstep: the same pace up and down.
+  // Each peak's lift is a critically damped spring toward 0 or 1: it eases in and out the
+  // same way up and down, and reverses without a jolt if the hover changes mid-way.
   const peakP = [0, 0, 0];
+  const peakV = [0, 0, 0];
+  const PEAK_W = 7; // spring stiffness: settles in about 0.7s
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -18);
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -467,8 +477,12 @@ export function mountHeroScene(
   resize();
 
 
+  /** 0 until the stage is fully in view, 1 once it has mostly scrolled past. */
+  const scatterFor = (f: DOMRect) => Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
+
   // --- Loop (only while on screen) -------------------------------------------
-  let elapsed = 0;
+  // Prebuilt (phones): start past the assembly, so the range appears whole, like the poster it replaces.
+  let elapsed = opts.prebuilt ? 8 : 0;
   let last = 0;
   let running = false;
   let raf = 0;
@@ -491,16 +505,21 @@ export function mountHeroScene(
     // Pills only respond while the range is whole (they fade out with it on scroll).
     const whole = uniforms.uScatter.value < 0.1;
     focus = whole ? (keyFocus ?? hoveredPill()) : null;
-    // A hovered pill's peak rises and settles back at the same pace (0.9s, eased both ways);
-    // the cursor swell steps aside meanwhile.
+    // A hovered pill's peak rises and settles back on the same spring; the cursor swell
+    // steps aside meanwhile.
     for (let i = 0; i < 3; i++) {
-      peakP[i] = Math.min(1, Math.max(0, peakP[i] + (focus === i ? dt : -dt) / 0.9));
-      const e = peakP[i] * peakP[i] * (3 - 2 * peakP[i]);
-      uniforms.uPeakLift.value.setComponent(i, e * 1.5);
+      const goal = focus === i ? 1 : 0;
+      // Small fixed substeps keep the spring stable at any frame rate.
+      for (let left = dt; left > 0; left -= 1 / 120) {
+        const h = Math.min(left, 1 / 120);
+        peakV[i] += (PEAK_W * PEAK_W * (goal - peakP[i]) - 2 * PEAK_W * peakV[i]) * h;
+        peakP[i] += peakV[i] * h;
+      }
+      uniforms.uPeakLift.value.setComponent(i, Math.max(0, peakP[i]) * 1.5);
     }
     uniforms.uLift.value += ((pointer.inside && focus === null ? 1.5 : 0) - uniforms.uLift.value) * ease(3.6);
     uniforms.uPointer.value.lerp(liftTarget, ease(2.2));
-    const scrollTarget = Math.min(1, Math.max(0, (window.innerHeight * 0.32 - f.top) / (f.height * 1.05)));
+    const scrollTarget = scatterFor(f);
     uniforms.uScatter.value += (scrollTarget - uniforms.uScatter.value) * ease(7.5);
 
     pointer.x += (pointer.tx - pointer.x) * ease(2.4);
@@ -540,7 +559,13 @@ export function mountHeroScene(
 
   // First draw right away, on or off screen, so the scene is compiled and ready (and the
   // poster can go) even if the visitor has already scrolled past the hero.
-  layoutDrifters(0);
+  if (opts.prebuilt) {
+    // Taking over mid-scroll: draw the range built and already as scattered as the page is.
+    uniforms.uBuild.value = elapsed;
+    uniforms.uTime.value = elapsed;
+    uniforms.uScatter.value = scatterFor(opts.frame.getBoundingClientRect());
+  }
+  layoutDrifters(elapsed);
   renderer.render(scene, camera);
   opts.onReady();
 

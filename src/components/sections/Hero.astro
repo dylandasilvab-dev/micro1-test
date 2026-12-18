@@ -128,6 +128,26 @@ const peakAt: Record<string, { x: number; y: number; hue: string }> = {
       if (document.readyState === 'complete') whenIdle();
       else addEventListener('load', whenIdle, { once: true });
     });
+  } else if (hero && stage && canvas && supportsWebGL() && !prefersReducedMotion() && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+    // Phones and tablets: the poster is the hero on load (fast first paint), and the live
+    // range takes over on the first scroll or touch, already built, so it disperses on
+    // scroll as it does on desktop. Nothing extra loads for a visitor who never scrolls.
+    fallback();
+    const go = () => {
+      ['scroll', 'touchstart', 'pointerdown'].forEach((t) => removeEventListener(t, go));
+      import('../../scripts/hero-scene')
+        .then(({ mountHeroScene }) => {
+          mountHeroScene(canvas, {
+            frame: stage,
+            pills: [...stage.querySelectorAll<HTMLElement>('[data-hero-peak]')],
+            coarse: true,
+            prebuilt: true,
+            onReady: () => hero.classList.add('is-3d-live'),
+          });
+        })
+        .catch(() => {});
+    };
+    ['scroll', 'touchstart', 'pointerdown'].forEach((t) => addEventListener(t, go, { passive: true }));
   } else {
     fallback();
   }

@@ -40,7 +40,7 @@ const middlePoint = (root: HTMLElement) => {
 const scripts: Record<string, Script> = {
   // Switch criterion, read a failed check, switch back, replay the graded run.
   realm: {
-    delay: 3800,
+    delay: 1400,
     steps: [
       { act: 'click', target: '[data-realm-crit]:first-of-type .realm__crit-head', dwell: 1500 },
       { act: 'hover', target: '.realm__crit.is-open [data-realm-row]:nth-of-type(3)', dwell: 1500 },
@@ -50,7 +50,7 @@ const scripts: Record<string, Script> = {
   },
   // Hide a form, read one point's two scores, bring the form back, widen the range.
   cortex: {
-    delay: 1600,
+    delay: 500,
     steps: [
       { act: 'click', target: '[data-cortex-form="1"]', dwell: 1200 },
       { act: 'hover', target: middlePoint, dwell: 1700 },
@@ -60,7 +60,7 @@ const scripts: Record<string, Script> = {
   },
   // Project the LiDAR onto the camera, look from above and the side, scrub, reset.
   robotics: {
-    delay: 2600,
+    delay: 800,
     steps: [
       { act: 'click', target: '[data-robo-toggle="2"]', dwell: 1300 },
       { act: 'click', target: '[data-robo-view="0"]', dwell: 1400 },
