@@ -1,12 +1,14 @@
 ---
 import { Image, Picture } from 'astro:assets';
-import { products, productsIntro } from '../../content/home';
+import { dashTour, products, productsIntro } from '../../content/home';
 import RealmDash from '../dash/RealmDash.astro';
 import CortexDash from '../dash/CortexDash.astro';
 import RoboticsDash from '../dash/RoboticsDash.astro';
 import '../../styles/dash.css';
 
 const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash };
+/** Width / height of each dashboard at rest, so it can be sized to fit the viewport height. */
+const dashRatio = { realm: 1.66, cortex: 1.7, robotics: 1.52 };
 ---
 
 <section id="products" class="products" aria-labelledby="products-title" data-products>
@@ -33,46 +35,72 @@ const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash }
       </ul>
     </nav>
 
-    <div class="products__cards">
+    <!--
+      Desktop: each card is a full-screen sticky panel. It grows from card size to full bleed
+      as it reaches the top, holds while you use the dashboard, and the next one slides over it.
+      The zero-height anchors carry the ids, because a stuck card's own position can't be scrolled to.
+    -->
+    <div class="products__cards" data-product-stack>
       {
-        products.map((p) => (
-          <article id={`product-${p.id}`} class="pcard" aria-labelledby={`product-${p.id}-title`} data-product={p.id}>
-            <div class="pcard__bg" aria-hidden="true">
-              <Picture src={p.background} alt="" formats={['avif', 'webp']} widths={[700, 1100, 1648]} sizes="(max-width: 82rem) 100vw, 82rem" loading="lazy" />
-            </div>
-            <div class="pcard__veil" aria-hidden="true" />
+        products.map((p) => {
+          const Dash = dashFor[p.id];
+          return (
+            <>
+              <span id={`product-${p.id}`} class="pcard-anchor" data-pcard-anchor />
+              <article class="pcard" aria-labelledby={`product-${p.id}-title`} data-product={p.id} style={`--ratio:${dashRatio[p.id]}`}>
+                <div class="pcard__frame" data-pcard-frame>
+                  <div class="pcard__bg" aria-hidden="true">
+                    <Picture src={p.background} alt="" formats={['avif', 'webp']} widths={[800, 1440, 2000, 2626]} sizes="100vw" loading="lazy" />
+                  </div>
+                  <div class="pcard__veil" aria-hidden="true" />
 
-            <div class="pcard__body">
-              <p class="pcard__eyebrow" data-reveal>
-                <Image src={p.tabIcon} alt="" width={40} class="pcard__eyebrow-icon" />
-                <span class="mono">{p.name}</span>
-              </p>
-              <h3 id={`product-${p.id}-title`} class="pcard__title" data-reveal style="--i:1">
-                {p.title.map((line) => (
-                  <span>{line}</span>
-                ))}
-              </h3>
-              <p class="pcard__summary" data-reveal style="--i:2">{p.summary}</p>
-              <a class="btn btn--dark btn--sm pcard__cta" href={p.cta.href} data-reveal style="--i:3">
-                {p.cta.label} <span class="arrow" aria-hidden="true">→</span>
-              </a>
-            </div>
+                  <div class="pcard__inner">
+                    <div class="pcard__body">
+                      <p class="pcard__eyebrow" data-reveal>
+                        <Image src={p.tabIcon} alt="" width={40} class="pcard__eyebrow-icon" />
+                        <span class="mono">{p.name}</span>
+                      </p>
+                      <h3 id={`product-${p.id}-title`} class="pcard__title" data-reveal style="--i:1">
+                        {p.title.map((line) => (
+                          <span>{line}</span>
+                        ))}
+                      </h3>
+                      <p class="pcard__summary" data-reveal style="--i:2">{p.summary}</p>
+                      <div class="pcard__actions" data-reveal style="--i:3">
+                        <a class="btn btn--dark btn--sm" href={p.cta.href}>
+                          {p.cta.label} <span class="arrow" aria-hidden="true">→</span>
+                        </a>
+                        <button type="button" class="pcard__tour" data-tour-open={p.id}>
+                          <span aria-hidden="true">✦</span> {dashTour.replay}
+                        </button>
+                      </div>
+                    </div>
 
-            {(() => {
-              const Dash = dashFor[p.id];
-              return (
-                <div class="pcard__visual">
-                  <p class="visually-hidden">{p.visualAlt}</p>
-                  <Dash />
+                    <div class="pcard__visual" data-pcard-visual>
+                      <p class="visually-hidden">{p.visualAlt}</p>
+                      <Dash />
+                    </div>
+                  </div>
+                  <div class="pcard__shade" aria-hidden="true" data-pcard-shade />
                 </div>
-              );
-            })()}
-          </article>
-        ))
+              </article>
+            </>
+          );
+        })
       }
+      <div class="pcard-tail" aria-hidden="true" />
     </div>
   </div>
 </section>
+
+<script>
+  import { onNearViewport } from '../../scripts/lazy';
+
+  const root = document.querySelector<HTMLElement>('[data-products]');
+  if (root) {
+    onNearViewport(root, () => import('../../scripts/product-stack').then(({ initProductStack }) => initProductStack(root)), '400px');
+  }
+</script>
 
 <style>
   .products {
@@ -133,25 +161,37 @@ const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash }
     object-fit: contain;
   }
 
-  /* Cards */
+  /* Cards: a stacked list by default (phones, tablets, short screens, no JS). */
   .products__cards {
-    display: grid;
-    gap: 2rem;
+    display: flex;
+    flex-direction: column;
+    margin-top: 2rem;
+  }
+  .pcard-anchor {
+    display: block;
+    height: 0;
+    scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 5rem);
+  }
+  .pcard + .pcard-anchor {
     margin-top: 2rem;
   }
   .pcard {
     position: relative;
+  }
+  .pcard__frame {
+    position: relative;
     isolation: isolate;
     overflow: hidden;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-card);
+  }
+  .pcard__inner {
     display: grid;
     grid-template-columns: minmax(0, 24.5rem) minmax(0, 1fr);
     align-items: start;
     gap: clamp(2rem, 4.5vw, 4.25rem);
     min-height: min(47.5rem, 58vw);
     padding: clamp(1.5rem, 4.2vw, 3.45rem);
-    border: 1px solid var(--c-line);
-    border-radius: var(--radius-card);
-    scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 5rem);
   }
   .pcard__bg {
     position: absolute;
@@ -175,6 +215,18 @@ const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash }
     -webkit-backdrop-filter: blur(3.6px);
     backdrop-filter: blur(3.6px);
     mask-image: linear-gradient(90deg, #000 45%, transparent);
+  }
+  /* Dims a card as the next one slides over it (driven by the scroll script). */
+  .pcard__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--c-ink);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pcard-tail {
+    display: none;
   }
 
   .pcard__body {
@@ -213,8 +265,35 @@ const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash }
     max-width: 20.625rem;
     color: var(--c-ink-66);
   }
-  .pcard__cta {
+  .pcard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.1rem;
     margin-top: 0.15rem;
+  }
+  /* Secondary action: replays the dashboard's guided tour. */
+  .pcard__tour {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.1rem;
+    border: 0;
+    background: none;
+    color: var(--c-ink);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    cursor: pointer;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 calc(100% - 0.35rem);
+    background-size: 0 1px;
+    background-repeat: no-repeat;
+    transition: background-size 0.35s var(--ease-out);
+  }
+  .pcard__tour:hover,
+  .pcard__tour:focus-visible {
+    background-size: 100% 1px;
   }
 
   /* The live dashboard: standalone glass cards on the landscape, larger than the
@@ -227,9 +306,69 @@ const dashFor = { realm: RealmDash, cortex: CortexDash, robotics: RoboticsDash }
     margin-right: calc(1.25rem - clamp(1.5rem, 4.2vw, 3.45rem));
   }
 
+  /* Desktop with room to spare: full-screen sticky panels that stack. Each panel is
+     laid out for the whole viewport, so the dashboard is sized by the screen's height
+     (its width follows from its aspect ratio) and is much larger than in a card. */
+  @media (min-width: 64rem) and (min-height: 40rem) {
+    .products__cards {
+      display: block;
+      margin-top: 1.5rem;
+    }
+    /* Land the panel exactly at the top (cancels the page's scroll-padding for the nav). */
+    .pcard-anchor {
+      scroll-margin-top: calc(-1 * (var(--nav-top) + var(--nav-h) + 1rem));
+    }
+    /* Scroll distance a panel holds still at full screen before the next one arrives
+       (product-stack.ts assumes 30svh). */
+    .pcard + .pcard-anchor {
+      margin-top: 30svh;
+    }
+    .pcard-tail {
+      display: block;
+      height: 30svh;
+    }
+    .pcard {
+      position: sticky;
+      top: 0;
+      width: 100vw;
+      height: 100svh;
+      margin-left: calc(50% - 50vw);
+    }
+    .pcard__frame {
+      position: absolute;
+      inset: 0;
+      border: 0;
+      border-radius: 0;
+      transform-origin: 50% 0;
+    }
+    .pcard__inner {
+      --pc-top: calc(var(--nav-top) + var(--nav-h) + 5.25rem);
+      --pc-bottom: 2.5rem;
+      height: 100%;
+      min-height: 0;
+      grid-template-columns: minmax(0, 22.5rem) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(2rem, 3.4vw, 3.5rem);
+      padding: var(--pc-top) max(2.5rem, (100vw - 112rem) / 2) var(--pc-bottom);
+    }
+    /* A touch smaller than in the card, so every title keeps its two lines in the narrower column. */
+    .pcard__title {
+      font-size: calc(var(--fs-card) * 0.9);
+    }
+    .pcard__veil {
+      inset: 0 50% 0 0;
+    }
+    .pcard__visual {
+      justify-self: end;
+      width: min(100%, (100svh - var(--pc-top) - var(--pc-bottom)) * var(--ratio));
+      margin: 0;
+      transform-origin: 100% 50%;
+    }
+  }
+
   /* Tablet and phone: copy above, dashboard below and bleeding off the edge. */
   @media (max-width: 63.99rem) {
-    .pcard {
+    .pcard__inner {
       grid-template-columns: 1fr;
       min-height: 0;
       padding-bottom: 0;

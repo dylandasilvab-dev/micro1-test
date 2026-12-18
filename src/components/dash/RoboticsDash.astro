@@ -7,6 +7,7 @@
  */
 import { Image } from 'astro:assets';
 import { dashboards, robotCamera } from '../../content/home';
+import DashTour from './DashTour.astro';
 
 const d = dashboards.robotics;
 
@@ -75,7 +76,7 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
       </div>
     </div>
 
-    <div class="robo__toggles" data-dash-in style="--k:2">
+    <div class="robo__toggles" data-dash-in style="--k:2" data-tour="layers">
       {
         d.toggles.map((t, i) => (
           <button type="button" class="dash-card robo__toggle" role="switch" aria-checked={i < 2 ? 'true' : 'false'} data-robo-toggle={i}>
@@ -87,7 +88,7 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
     </div>
 
     <div class="robo__views">
-      <div class="dash-card robo__view" data-dash-in style="--k:3">
+      <div class="dash-card robo__view" data-dash-in style="--k:3" data-tour="camera">
         <div class="robo__view-head">
           <div>
             <p class="robo__h">{d.cameraView.title}</p>
@@ -121,7 +122,7 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
         </div>
       </div>
 
-      <div class="dash-card robo__view" data-dash-in style="--k:4">
+      <div class="dash-card robo__view" data-dash-in style="--k:4" data-tour="space">
         <div class="robo__view-head">
           <div>
             <p class="robo__h">{d.space.title}</p>
@@ -184,6 +185,7 @@ const projected = Array.from({ length: 60 }, () => ({ x: 0.28 + rand() * 0.5, y:
       </div>
     </div>
   </div>
+  <DashTour id="robotics" />
 </div>
 
 <style>

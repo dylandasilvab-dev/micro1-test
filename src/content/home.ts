@@ -171,6 +171,40 @@ export const products: Product[] = [
  * illustrative and mirror the Figma frames; in production they would come from
  * a CMS entry per product.
  */
+/** A step of the short guided tour that plays the first time a dashboard is in full view. */
+export interface TourStep {
+  /** Matches a data-tour attribute inside the dashboard. */
+  target: string;
+  title: string;
+  text: string;
+}
+
+export const dashTour = {
+  next: 'Next',
+  done: 'Got it',
+  skip: 'Skip',
+  replay: 'Take the tour',
+  /** Read out with the step number, e.g. "Step 1 of 3". */
+  stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
+  steps: {
+    realm: [
+      { target: 'result', title: 'Every run is scored', text: 'Reward, duration and tool calls for each agent run, updated live.' },
+      { target: 'rubric', title: 'Graded by expert rubrics', text: 'Each criterion is written by a domain expert and marked pass or fail, with the reasoning.' },
+      { target: 'replay', title: 'Replay any run', text: 'Play the run back to see how the agent earned its score.' },
+    ],
+    cortex: [
+      { target: 'kpis', title: 'Pipeline health at a glance', text: 'Tasks, sign-off rate, time to sign-off and rework, against the last period.' },
+      { target: 'plot', title: 'Model vs. expert agreement', text: 'Each dot is a task. Inside the band, the model scores it the way the expert did.' },
+      { target: 'forms', title: 'Find where it drifts', text: 'Switch task types on and off to see where agreement drops.' },
+    ],
+    robotics: [
+      { target: 'camera', title: 'Label in 2D', text: 'Boxes and skeletons on every camera frame, at the clip’s frame rate.' },
+      { target: 'space', title: 'Check it in 3D', text: 'The same object as a LiDAR cuboid, so the 2D and 3D labels agree.' },
+      { target: 'layers', title: 'Toggle and scrub', text: 'Turn layers on and off, then step through the clip frame by frame.' },
+    ],
+  } satisfies Record<ProductId, TourStep[]>,
+};
+
 export const dashboards = {
   realm: {
     crumb: 'Realm · Environments · Run cc4522f6',

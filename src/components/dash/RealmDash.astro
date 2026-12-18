@@ -5,6 +5,7 @@
  * Criteria rows expand and collapse; "Replay run" plays it again.
  */
 import { dashboards } from '../../content/home';
+import DashTour from './DashTour.astro';
 
 const d = dashboards.realm;
 const total = d.composition.reduce((a, c) => a + c.value, 0);
@@ -20,7 +21,7 @@ const secs = d.durationSeconds % 60;
         <p class="dash-title">{d.title}</p>
       </div>
       <div class="realm__head-actions">
-        <button type="button" class="dash-btn realm__replay" data-realm-replay>↻ {d.replay}</button>
+        <button type="button" class="dash-btn realm__replay" data-realm-replay data-tour="replay">↻ {d.replay}</button>
         <span class="dash-status" data-realm-status data-running={d.running} data-done={d.done}>{d.done}</span>
       </div>
       <dl class="realm__meta">
@@ -35,7 +36,7 @@ const secs = d.durationSeconds % 60;
       </dl>
     </div>
 
-    <div class="dash-card realm__result" data-dash-in style="--k:1">
+    <div class="dash-card realm__result" data-dash-in style="--k:1" data-tour="result">
       <div class="realm__row">
         <p class="realm__h">{d.result} · <span data-realm-pct>{(d.reward * 100).toFixed(1)}%</span></p>
         <span class="dash-label">{d.grading}</span>
@@ -88,7 +89,7 @@ const secs = d.durationSeconds % 60;
       </div>
     </div>
 
-    <div class="dash-card realm__criteria" data-dash-in style="--k:2">
+    <div class="dash-card realm__criteria" data-dash-in style="--k:2" data-tour="rubric">
       {
         d.criteria.map((c, i) => (
           <section class:list={['realm__crit', { 'is-open': i === d.criteria.length - 1 }]} data-realm-crit>
@@ -137,6 +138,7 @@ const secs = d.durationSeconds % 60;
       }
     </div>
   </div>
+  <DashTour id="realm" />
 </div>
 
 <style>
