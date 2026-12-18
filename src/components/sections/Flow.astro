@@ -383,9 +383,9 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
   /* On small screens the stage is wider than the viewport (strands bleed off
      both edges), and the product pills drop into a row underneath. */
   @media (max-width: 48rem) {
-    /* 300vw wide, with the gates (around 51% of the stage) centred on screen. */
+    /* Wider than the screen, with the gates (around 51% of the stage) centred. */
     .flow__stage {
-      width: 300vw;
+      width: 180vw;
       margin-left: 50%;
       translate: -51% 0;
     }
@@ -414,6 +414,21 @@ const pills: Record<string, { x: number; y: number; rotate: number }> = {
     }
     .flow__foot {
       margin-top: 6rem;
+    }
+  }
+  @media (max-width: 30rem) {
+    .flow__stage {
+      width: 300vw;
+    }
+    .flow__pill {
+      gap: 6px;
+      padding: 6px 10px;
+    }
+    .flow__pill .mono {
+      font-size: 0.6875rem;
+    }
+    .flow__pill :global(.flow__pill-icon) {
+      width: 18px;
     }
   }
 </style>

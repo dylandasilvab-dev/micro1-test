@@ -2,7 +2,31 @@
 
 A conversion-focused, animated homepage for micro1, built in Astro from the micro1 Figma designs. It is also a working sample of how micro1's Webflow site could move to an Astro codebase that the team owns and edits.
 
-> **Status:** scaffold. Structure, content model, SEO and deploy config are in place. Visual design, motion and 3D land once the final design is signed off.
+> **Live:** https://micro1-homepage-concept.netlify.app
+>
+> **Lighthouse** (production build, served compressed): mobile 95 performance, 100 accessibility, 100 best practices, 100 SEO; desktop 100 across the board. CLS 0.
+
+## What the motion and 3D are for
+
+Each moving part explains something; none of it is decoration.
+
+| Where | What happens | Why |
+| --- | --- | --- |
+| Hero | Headline words rise out of a soft blur; the mono side logs type out like a live log; the spectrum beam opens from the centre. Pure CSS, so it starts with first paint. | Sets the tone in the first second without holding up the page. |
+| Hero 3D (Three.js) | A voxel mountain builds itself from loose cubes streaming in from the left. Cubes lift under the cursor; a spectral glint sweeps the peaks. | Raw data becoming structured training data is micro1's pitch in one picture. Desktop with a mouse only: phones get the poster render, which keeps mobile fast. |
+| Flow (GSAP + Three.js) | Scroll builds the diagram: strands, the four gates, the lanes, then the product pills. A point stream converges through Draft, Decide, Check and Sign off, takes its product's colour at Check and fans into Realm, Cortex and Robotics. Hover a pill to bring its lane forward. | Shows "every datapoint passes four gates" instead of saying it, and routes visitors to the product they care about. |
+| Products | Sticky tabs follow the card in view; a ring around the active tab fills as you read. Dashboards settle into place. | Three products, one scroll, and you always know where you are. |
+| Research | Benchmark bars grow to their score and the numbers count up. | Makes the comparison the first thing you read. |
+| Everywhere | Sections rise into view out of a blur, staggered (motion language after octolane.com). | One consistent, calm motion system. |
+
+Every scene lazy-loads near the viewport, pauses off-screen, caps the pixel ratio at 1.75, disposes on teardown and falls back to static art without WebGL or with `prefers-reduced-motion`. The 3D work runs on the GPU: assembly, cursor lift and the point stream are computed in shaders, so the CPU does almost nothing per frame.
+
+## Conversion
+
+- One primary action everywhere: **Talk to our team** opens an in-page form (Netlify Forms, honeypot spam filter) from the nav, hero and footer, so a lead never leaves the page.
+- The second audience, experts, gets **Join as an expert** in the hero, footer and nav.
+- Social proof (Microsoft, Amazon, 1X, Anthropic, Box) sits directly under the hero CTAs.
+- Each product card has its own CTA; the flow pills jump to the product.
 
 ## Run it
 
@@ -24,6 +48,10 @@ src/
   layouts/Base.astro     <head>: SEO, Open Graph, canonical, fonts.
   components/Nav.astro
   components/sections/   One component per homepage section, in page order.
+  components/ContactDialog.astro  "Talk to our team" form (Netlify Forms).
+  scripts/motion.ts      Viewport reveals, typed logs, count-ups, product tab scroll-spy.
+  scripts/hero-scene.ts  Hero voxel mountain (Three.js).
+  scripts/flow-scene.ts  Flow datapoint stream (Three.js).
   scripts/lazy.ts        Helpers: lazy-load on viewport, WebGL probe, reduced motion.
   styles/global.css      Design tokens (colour, type, spacing) and base styles.
 netlify.toml             Build, Node version, cache and security headers.

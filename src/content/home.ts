@@ -68,6 +68,7 @@ export const cta = {
 
 export const site = {
   name: 'micro1',
+  skipLink: 'Skip to content',
   url: M1,
   title: 'micro1 | The data lab for frontier intelligence',
   description:

@@ -77,7 +77,7 @@ const words = hero.title.split(' ');
         .then(({ mountHeroScene }) => {
           if (gaveUp) return;
           const scene = mountHeroScene(canvas, {
-            coarse: window.matchMedia('(max-width: 48rem), (pointer: coarse)').matches,
+            coarse: window.matchMedia('(max-width: 80rem)').matches,
             onReady: () => {
               if (gaveUp) return scene.dispose();
               clearTimeout(timer);

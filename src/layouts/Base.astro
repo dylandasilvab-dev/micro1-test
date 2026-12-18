@@ -3,6 +3,8 @@ import '@fontsource-variable/outfit';
 import '@fontsource/fragment-mono/latin-400.css';
 import '../styles/global.css';
 import { site } from '../content/home';
+// Preloaded so the headline renders in Outfit on first paint (no reflow, no CLS).
+import outfitLatin from '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url';
 
 interface Props {
   title?: string;
@@ -24,6 +26,7 @@ const ogImage = new URL('/og.jpg', base);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href={outfitLatin} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#f5f6fa" />
 
     <meta property="og:type" content="website" />
@@ -50,12 +53,19 @@ const ogImage = new URL('/og.jpg', base);
       // keeps the hero poster hidden when the 3D mountain is going to build.
       (function (d) {
         d.classList.add('js');
-        if (window.WebGLRenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('has-3d');
+        // Desktop with a mouse only: on phones the poster is the hero, which keeps
+        // mobile load fast; the cursor-driven scene needs a fine pointer anyway.
+        if (
+          window.WebGLRenderingContext &&
+          matchMedia('(min-width: 48.01rem) and (pointer: fine)').matches &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          d.classList.add('has-3d');
       })(document.documentElement);
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{site.skipLink}</a>
     <slot />
   </body>
 </html>
